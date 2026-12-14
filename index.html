@@ -3,37 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#14162b">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Speed Speller">
 <title>Speed Speller</title>
-<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a timer that gets shorter each word runs out. Words get harder and the round ends on the third miss; the score is how many you get right, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
+<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a timer that gets shorter each word runs out. Words get harder and the round ends on the third miss; the score is how many you get right, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Bright white design with chunky green buttons, letter tiles and slide-up feedback panels, built for iPhone and iPad.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #14162b;
-    --card: #1f2240;
-    --card2: #2a2e55;
-    --ink: #f3f4ff;
-    --soft: #9aa0c8;
-    --accent: #ffd23f;
-    --accent-ink: #1b1600;
-    --good: #3ddc84;
-    --warn: #ffb020;
-    --bad: #ff5470;
-    --key: #3a3f72;
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #3c3c3c;
+    --soft: #777777;
+    --line: #e5e5e5;
+    --green: #58cc02; --green-d: #58a700; --green-l: #d7ffb8;
+    --blue: #1cb0f6; --blue-d: #1899d6; --blue-l: #ddf4ff;
+    --red: #ff4b4b; --red-d: #ea2b2b; --red-l: #ffdfe0;
+    --orange: #ff9600; --yellow: #ffc800; --purple: #ce82ff;
+    --good: var(--green); --warn: var(--orange); --bad: var(--red);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; min-width: 0; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
   body {
-    position: fixed; inset: 0;
-    background: var(--bg); color: var(--ink);
-    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    position: fixed; inset: 0; background: var(--bg); color: var(--ink);
+    font-family: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif; font-weight: 700;
     touch-action: manipulation; user-select: none; -webkit-user-select: none;
   }
-  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; background: none; }
   .screen {
     position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
     padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
@@ -41,86 +42,126 @@
   .screen.on { display: flex; }
   .wrap { width: 100%; max-width: 560px; }
 
+  /* Chunky 3D buttons */
+  .big-btn {
+    display: block; width: 100%; padding: 15px 16px; border-radius: 16px; margin-top: 12px;
+    font-size: 1.05rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+    background: var(--green); color: #fff; box-shadow: 0 4px 0 var(--green-d);
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: none; }
+  .big-btn.blue { background: var(--blue); box-shadow: 0 4px 0 var(--blue-d); }
+  .big-btn.alt { background: #fff; color: var(--blue); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); }
+  .big-btn.alt:active { box-shadow: none; }
+
   /* ---------- Home ---------- */
   #home { overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .logo { text-align: center; margin: 8px 0 4px; }
-  .logo h1 { margin: 0; font-size: 2.1rem; letter-spacing: 0.01em; }
-  .logo h1 span { color: var(--accent); }
-  .logo .sub { color: var(--soft); margin-top: 2px; }
-  .card { background: var(--card); border-radius: 18px; padding: 16px; margin-top: 14px; }
-  .big-btn {
-    display: block; width: 100%; padding: 16px; border-radius: 14px; font-size: 1.2rem; font-weight: 700;
-    background: var(--accent); color: var(--accent-ink); margin-top: 10px;
-  }
-  .big-btn:active { transform: scale(0.98); }
-  .big-btn.alt { background: var(--card2); color: var(--ink); }
-  .today-title { display: flex; justify-content: space-between; align-items: baseline; }
-  .today-title b { font-size: 1.15rem; }
+  .logo { text-align: center; margin: 10px 0 2px; }
+  .logo h1 { margin: 0; font-size: 2.4rem; font-weight: 900; color: var(--green); letter-spacing: -0.01em; line-height: 1.05; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .logo h1 svg { width: 40px; height: 40px; flex: none; }
+  .logo .sub { color: var(--soft); margin-top: 4px; font-size: 1rem; }
+  .card { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 16px; margin-top: 16px; }
+  .card > b, .card h2 { font-size: 1.15rem; font-weight: 900; margin: 0; }
+  .today-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .today-title b { font-size: 1.3rem; font-weight: 900; }
   .today-title span { color: var(--soft); font-size: 0.9rem; }
-  .hint { color: var(--soft); font-size: 0.85rem; margin-top: 8px; line-height: 1.35; }
-  .grid-emoji { font-size: 1.5rem; letter-spacing: 2px; line-height: 1.25; text-align: center; margin: 8px 0; }
-  .score-line { text-align: center; font-size: 1.05rem; }
-  .score-line b { font-size: 1.6rem; color: var(--accent); }
+  .hint { color: var(--soft); font-size: 0.92rem; margin-top: 8px; line-height: 1.4; font-weight: 600; }
+  .grid-emoji { font-size: 1.6rem; letter-spacing: 3px; line-height: 1.3; text-align: center; margin: 10px 0 2px; }
+  .score-line { text-align: center; font-size: 1.05rem; margin-top: 8px; color: var(--soft); }
+  .score-line b { font-size: 2.4rem; font-weight: 900; color: var(--green); vertical-align: -0.1em; margin-right: 4px; }
 
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
-  .stats div b { display: block; font-size: 1.4rem; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; }
+  .stats div { border: 2px solid var(--line); border-radius: 14px; padding: 10px 4px; }
+  .stats div b { display: block; font-size: 1.5rem; font-weight: 900; }
   .stats div span { font-size: 0.72rem; color: var(--soft); }
+  .stats div:nth-child(1) b { color: var(--blue); }
+  .stats div:nth-child(2) b { color: var(--orange); }
+  .stats div:nth-child(3) b { color: var(--green); }
+  .stats div:nth-child(4) b { color: var(--purple); }
 
-  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  .cal-head b { font-size: 1.05rem; }
-  .cal-head button { background: var(--card2); width: 40px; height: 36px; border-radius: 10px; font-size: 1.1rem; }
-  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-  .cal .dow { text-align: center; font-size: 0.7rem; color: var(--soft); padding-bottom: 2px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head b { font-size: 1.1rem; font-weight: 900; }
+  .cal-head button { border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); width: 42px; height: 38px; border-radius: 12px; font-size: 1.2rem; font-weight: 900; color: var(--soft); }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .cal .dow { text-align: center; font-size: 0.72rem; color: #afafaf; padding-bottom: 2px; font-weight: 800; }
   .cal .day {
-    aspect-ratio: 1 / 1.05; border-radius: 9px; background: #1a1d38; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; font-size: 0.72rem; color: var(--soft); position: relative;
+    aspect-ratio: 1 / 1.05; border-radius: 10px; background: #f7f7f7; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-size: 0.72rem; color: #afafaf; position: relative;
   }
-  .cal .day .n { position: absolute; top: 3px; left: 5px; font-size: 0.62rem; }
-  .cal .day .s { font-weight: 900; font-size: 1.25rem; color: var(--good); margin-top: 8px; }
-  .cal .day.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cal .day .n { position: absolute; top: 3px; left: 6px; font-size: 0.62rem; }
+  .cal .day .s { font-weight: 900; font-size: 1.3rem; color: var(--green-d); margin-top: 8px; }
+  .cal .day.has { background: var(--green-l); cursor: pointer; }
+  .cal .day.has .n { color: var(--green-d); }
+  .cal .day.today { box-shadow: inset 0 0 0 2px var(--blue); }
   .cal .day.blank { background: transparent; }
-  .cal .day.has { cursor: pointer; }
-  .legend { display: flex; gap: 10px; justify-content: center; font-size: 0.7rem; color: var(--soft); margin-top: 10px; flex-wrap: wrap; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .legend { text-align: center; font-size: 0.75rem; color: var(--soft); margin-top: 10px; }
 
-  .how li { margin: 4px 0; }
-  .how { color: var(--soft); font-size: 0.9rem; line-height: 1.4; padding-left: 18px; margin: 6px 0 0; }
-  .how b { color: var(--ink); }
-  .foot { text-align: center; color: var(--soft); font-size: 0.75rem; margin: 18px 0 8px; }
-  .foot button { background: none; color: var(--soft); text-decoration: underline; font-size: 0.75rem; }
+  .how { color: var(--soft); font-size: 0.92rem; line-height: 1.45; padding-left: 18px; margin: 8px 0 0; font-weight: 600; }
+  .how li { margin: 5px 0; }
+  .how b { color: var(--ink); font-weight: 800; }
+  .foot { text-align: center; color: var(--soft); font-size: 0.8rem; margin: 18px 0 8px; font-weight: 600; }
+  .foot button { color: var(--blue); font-weight: 800; font-size: 0.8rem; }
 
   /* ---------- Game ---------- */
   #game { justify-content: flex-start; }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .topbar .x { background: var(--card); width: 40px; height: 40px; border-radius: 12px; font-size: 1.1rem; }
-  .pill { background: var(--card); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
-  .timer { height: 10px; border-radius: 6px; background: var(--card); overflow: hidden; margin-top: 10px; }
-  .timer div { height: 100%; width: 100%; background: var(--good); border-radius: 6px; transition: background 0.3s; }
+  .topbar { display: flex; align-items: center; gap: 12px; }
+  .topbar .x { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: #afafaf; flex: none; }
+  .topbar .x svg { width: 22px; height: 22px; }
+  .timer { flex: 1; height: 16px; border-radius: 8px; background: var(--line); overflow: hidden; }
+  .timer div { height: 100%; width: 100%; background: var(--good); border-radius: 8px; position: relative; transition: background 0.3s; }
+  .timer div::after { content: ""; position: absolute; left: 8px; right: 8px; top: 4px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.3); }
+  .stat { display: flex; align-items: center; gap: 4px; font-weight: 900; font-size: 1.05rem; flex: none; }
+  .stat svg { width: 24px; height: 24px; }
+  #gLives { color: var(--red); }
+  #gScore { color: var(--green); }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+  .q-title { font-size: 1.45rem; font-weight: 900; margin: 0; }
+  #gWord { color: var(--soft); font-size: 0.95rem; }
   .prompt { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; text-align: center; }
-  .speak-row { display: flex; gap: 10px; justify-content: center; }
-  .speak-row button { background: var(--card2); border-radius: 14px; padding: 12px 16px; font-size: 1rem; font-weight: 700; }
-  .speak-row button.main { background: var(--accent); color: var(--accent-ink); }
-  .sentence { color: var(--soft); font-size: 1.02rem; margin: 14px 6px 0; line-height: 1.35; min-height: 2.7em; }
-  .sentence u { color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--soft); padding: 0 1.2em; }
-  .status { color: var(--soft); font-size: 0.85rem; margin-top: 8px; min-height: 1.2em; }
-  .answer {
-    font-size: clamp(1.8rem, 8.5vw, 2.6rem); font-weight: 800; letter-spacing: 0.06em; min-height: 1.4em;
-    margin-top: 14px; word-break: break-all; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  .speak-row { display: flex; gap: 14px; justify-content: center; align-items: flex-end; }
+  .spk { background: var(--blue); box-shadow: 0 5px 0 var(--blue-d); border-radius: 20px; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; color: #fff; }
+  .spk svg { width: 56px; height: 56px; }
+  .spk.small { width: 72px; height: 72px; border-radius: 16px; flex-direction: column; font-size: 0.75rem; font-weight: 900; gap: 2px; }
+  .spk.small svg { width: 30px; height: 30px; }
+  .spk:active { transform: translateY(5px); box-shadow: none; }
+  .sentence { color: var(--ink); font-size: 1.05rem; margin: 18px 6px 0; line-height: 1.4; min-height: 2.8em; font-weight: 700; }
+  .sentence u { text-decoration: none; border-bottom: 3px solid var(--line); padding: 0 1.4em; }
+  .status { color: var(--soft); font-size: 0.88rem; margin-top: 4px; min-height: 1.2em; font-weight: 800; }
+  .answer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 12px; min-height: calc(var(--ts, 44px) * 1.2); --ts: 44px; }
+  .tile {
+    width: var(--ts); height: calc(var(--ts) * 1.18); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: calc(var(--ts) * 0.56); text-transform: uppercase; background: #fff;
+    animation: tileIn 0.12s ease-out;
   }
-  .answer .caret { display: inline-block; width: 3px; height: 1em; background: var(--accent); vertical-align: -0.12em; margin-left: 2px; animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .feedback { min-height: 5.2em; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .fb-good { color: var(--good); font-size: 1.3rem; font-weight: 800; }
-  .fb-bad { color: var(--bad); font-size: 1.15rem; font-weight: 800; }
-  .fb-word { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.05em; margin-top: 4px; }
-  .fb-word .wrong { color: var(--bad); text-decoration: underline; }
-  .fb-word .miss { color: var(--warn); }
-  .fb-you { color: var(--soft); font-size: 0.9rem; margin-top: 2px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-  .next-btn { margin-top: 8px; background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: 10px 26px; font-weight: 800; font-size: 1.05rem; }
+  .tile.next { border-style: dashed; border-bottom-width: 2px; animation: blink 1s steps(1) infinite; }
+  .answer.good .tile { background: var(--green-l); border-color: var(--green); color: var(--green-d); animation: hop 0.4s ease-out backwards; }
+  .answer.bad .tile { background: var(--red-l); border-color: var(--red); color: var(--red-d); }
+  .answer.good .tile:nth-child(2n) { animation-delay: 0.04s; } .answer.good .tile:nth-child(3n) { animation-delay: 0.08s; }
+  @keyframes tileIn { from { transform: scale(0.7); } }
+  @keyframes hop { 40% { transform: translateY(-10px); } }
+  @keyframes blink { 50% { border-color: transparent; } }
   .shake { animation: shake 0.35s; }
   @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
   .pop { animation: pop 0.35s; }
-  @keyframes pop { 50% { transform: scale(1.15); } }
+  @keyframes pop { 50% { transform: scale(1.25); } }
+
+  /* Slide-up result panel, covers the keyboard */
+  .feedback {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: none;
+    padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); animation: up 0.2s ease-out;
+  }
+  .feedback.good, .feedback.bad { display: block; }
+  .feedback.good { background: var(--green-l); color: var(--green-d); }
+  .feedback.bad { background: var(--red-l); color: var(--red-d); }
+  @keyframes up { from { transform: translateY(100%); } }
+  .fb-in { max-width: 560px; margin: 0 auto; }
+  .fb-title { font-size: 1.45rem; font-weight: 900; display: flex; align-items: center; gap: 10px; }
+  .fb-title i { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 1.1rem; }
+  .fb-lbl { margin-top: 10px; font-weight: 900; }
+  .fb-word { font-size: 1.6rem; font-weight: 900; letter-spacing: 0.04em; margin-top: 2px; }
+  .fb-word .miss { color: var(--orange); text-decoration: underline; text-decoration-thickness: 3px; }
+  .fb-you { font-size: 0.95rem; margin-top: 4px; font-weight: 700; opacity: 0.85; }
+  .next-btn { width: 100%; margin-top: 16px; padding: 15px; border-radius: 16px; background: var(--red); color: #fff; box-shadow: 0 4px 0 var(--red-d); font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; font-size: 1.05rem; }
+  .next-btn:active { transform: translateY(4px); box-shadow: none; }
 
   /* iPhone-style keyboard */
   .kb {
@@ -142,37 +183,42 @@
   .kb button.fn.down { background: #fff; }
   .kb button svg { width: 26px; height: 26px; }
   .kb .sp3 { grid-column: span 3; }
-  .kb .sp5 { grid-column: span 5; }
   .kb .sp20 { grid-column: span 20; }
   .kb .r2 { grid-column: 2 / span 2; }
-  .kb .gap3 { grid-column: span 3; }
   .kb .say { font-size: 1.05rem; }
   .kb.off { pointer-events: none; }
   .kb.off .keys { opacity: 0.5; }
 
   /* ---------- Results / modal ---------- */
   #result { overflow-y: auto; }
-  .res-head { text-align: center; margin-top: 10px; }
-  .res-head .big { font-size: 3rem; font-weight: 900; color: var(--accent); line-height: 1; }
-  .res-head .lbl { color: var(--soft); }
-  .res-meta { display: flex; justify-content: center; gap: 18px; margin-top: 10px; font-weight: 700; }
+  .res-head { text-align: center; margin-top: 18px; }
+  .res-head h2 { margin: 0; font-size: 2rem; font-weight: 900; color: var(--yellow); }
+  .res-head .lbl { color: var(--soft); font-weight: 800; }
+  .res-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .res-box { border-radius: 16px; border: 2px solid; overflow: hidden; text-align: center; }
+  .res-box span { display: block; color: #fff; font-size: 0.8rem; font-weight: 900; text-transform: uppercase; padding: 4px; letter-spacing: 0.05em; }
+  .res-box b { display: block; font-size: 2rem; font-weight: 900; padding: 8px 0 10px; background: #fff; }
+  .res-box.g { border-color: var(--green); } .res-box.g span { background: var(--green); } .res-box.g b { color: var(--green); }
+  .res-box.r { border-color: var(--red); } .res-box.r span { background: var(--red); } .res-box.r b { color: var(--red); }
   .wordlist { list-style: none; padding: 0; margin: 6px 0 0; }
-  .wordlist li { display: flex; justify-content: space-between; align-items: center; padding: 9px 4px; border-bottom: 1px solid #2c3060; gap: 8px; }
+  .wordlist li { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-bottom: 2px solid var(--line); gap: 8px; }
   .wordlist li:last-child { border-bottom: 0; }
-  .wordlist .w { font-weight: 800; font-size: 1.05rem; }
-  .wordlist .t { color: var(--soft); font-size: 0.85rem; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-  .wordlist button { background: var(--card2); border-radius: 10px; padding: 6px 10px; }
-  .modal-bg { position: fixed; inset: 0; background: rgba(5,6,18,0.7); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+  .wordlist .w { font-weight: 900; font-size: 1.05rem; }
+  .wordlist .t { color: var(--soft); font-size: 0.88rem; font-weight: 700; }
+  .wordlist button { border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-radius: 12px; padding: 6px 12px; color: var(--blue); font-weight: 900; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
   .modal-bg.on { display: flex; }
-  .modal { background: var(--card); border-radius: 20px; padding: 18px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
-  .modal h3 { margin: 0 0 4px; text-align: center; }
+  .modal { background: #fff; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
+  .modal h3 { margin: 0 0 4px; text-align: center; font-weight: 900; font-size: 1.25rem; }
   .toast {
-    position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translateX(-50%) translateY(-120%);
-    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; transition: transform 0.25s; z-index: 20;
+    position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translateX(-50%) translateY(-150%);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 800; transition: transform 0.25s; z-index: 20;
   }
   .toast.on { transform: translateX(-50%) translateY(0); }
-  .countdown { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 6rem; font-weight: 900; color: var(--accent); background: rgba(20,22,43,0.92); z-index: 5; }
+  .countdown { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 7rem; font-weight: 900; color: var(--green); background: #fff; z-index: 5; }
   .countdown.on { display: flex; }
+  .countdown span { animation: pop 0.6s; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -181,15 +227,13 @@
 <section id="home" class="screen on">
   <div class="wrap">
     <div class="logo">
-      <h1>⚡ Speed <span>Speller</span></h1>
+      <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 14h6.5L9 22l11-13h-6.8z" fill="#ffc800" stroke="#e5a800" stroke-width="1.5" stroke-linejoin="round"/></svg>Speed Speller</h1>
       <div class="sub">Hear it. Spell it. Beat the clock.</div>
     </div>
 
     <div class="card" id="todayCard"></div>
 
-    <div class="card">
-      <div class="stats" id="stats"></div>
-    </div>
+    <div class="stats" id="stats" style="margin-top:16px"></div>
 
     <div class="card">
       <div class="cal-head">
@@ -204,7 +248,7 @@
     <div class="card">
       <b>Practice</b>
       <div class="hint" id="practiceHint"></div>
-      <button class="big-btn alt" id="practiceBtn">🎯 Practice 5 words</button>
+      <button class="big-btn alt" id="practiceBtn">Practice 5 words</button>
     </div>
 
     <div class="card">
@@ -212,7 +256,7 @@
       <ul class="how">
         <li>Everyone in the family gets the <b>same words</b> each day, in the same order: Year 10 level first, then senior, then real stingers.</li>
         <li>Each word is read out, then used in a sentence. The clock starts once it's finished talking: <b>15 seconds</b> for the first word, then one second less each word, down to <b>8</b>.</li>
-        <li>You have <b>3 lives</b> ❤️❤️❤️. A wrong spelling or running out of time costs one. Your score is <b>how many you get right</b> before you're out. Share it to see who wins today.</li>
+        <li>You have <b>3 lives</b>. A wrong spelling or running out of time costs one. Your score is <b>how many you get right</b> before you're out. Share it to see who wins today.</li>
         <li>Words you miss come back in Practice until you nail them.</li>
       </ul>
       <div class="hint">No sound? Turn the volume up and check the silent switch.</div>
@@ -228,24 +272,27 @@
 <section id="game" class="screen">
   <div class="wrap">
     <div class="topbar">
-      <button class="x" id="quitBtn" aria-label="Quit">✕</button>
-      <div class="pill" id="gWord">1 / 5</div>
-      <div class="pill" id="gLives">❤️❤️❤️</div>
-      <div class="pill" id="gScore">✅ 0</div>
+      <button class="x" id="quitBtn" aria-label="Quit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+      <div class="timer"><div id="timerBar"></div></div>
+      <div class="stat" id="gLives"></div>
     </div>
-    <div class="timer"><div id="timerBar"></div></div>
+    <div class="meta-row">
+      <h2 class="q-title">Type what you hear</h2>
+      <div class="stat" id="gScore"></div>
+    </div>
+    <div id="gWord"></div>
   </div>
   <div class="prompt wrap">
     <div class="speak-row">
-      <button class="main" id="sayBtn">🔊 Again</button>
-      <button id="slowBtn">🐢 Slow</button>
-      <button id="sentBtn">💬 Sentence</button>
+      <button class="spk" id="sayBtn" aria-label="Hear the word again"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="spk small" id="slowBtn" aria-label="Hear it slowly"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 9.5h3L12 6v12l-4-3.5H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Slow</button>
+      <button class="spk small" id="sentBtn" aria-label="Hear the sentence"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>Sentence</button>
     </div>
     <div class="sentence" id="sentence"></div>
     <div class="status" id="status"></div>
     <div class="answer" id="answer"></div>
-    <div class="feedback" id="feedback"></div>
   </div>
+  <div class="feedback" id="feedback"></div>
   <div class="kb" id="kb"></div>
 </section>
 
@@ -635,6 +682,9 @@ $('modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg' || e
 /* ================= GAME ================= */
 let G = null; // current round
 
+const HEART = '<svg viewBox="0 0 24 24" fill="#ff4b4b"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.8 4.5c2.2 0 3.7 1.3 5.2 3 1.5-1.7 3-3 5.2-3C21 4.5 23 8.4 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg>';
+const HEART_OFF = HEART.replace('#ff4b4b', '#e5e5e5');
+const CHECK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#58cc02"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function tile(r) { return r.ok ? '🟩' : '🟥'; }
 const nRight = g => g.results.filter(r => r.ok).length;
 
@@ -666,11 +716,11 @@ function beginRound(resuming) {
   if (resuming) { nextWord(); return; }
   // Unlock speech on iOS inside the tap gesture.
   if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
-  let c = 3; cd.textContent = c; cd.classList.add('on');
+  let c = 3; cd.innerHTML = `<span>${c}</span>`; cd.classList.add('on');
   const iv = setInterval(() => {
     c--;
     if (c === 0) { clearInterval(iv); cd.classList.remove('on'); nextWord(); }
-    else cd.textContent = c;
+    else cd.innerHTML = `<span>${c}</span>`;
   }, 650);
 }
 
@@ -678,20 +728,20 @@ let typed = '', timerRAF = 0, timerStart = 0, accepting = false, timerRunning = 
 
 function updateTop() {
   const num = Math.min(G.results.length + (accepting ? 1 : 0), G.words.length);
-  $('gWord').textContent = G.mode === 'daily' ? `Word ${num}` : `${num} / ${G.words.length}`;
-  $('gScore').textContent = `✅ ${nRight(G)}`;
-  const miss = G.results.length - nRight(G);
+  $('gWord').textContent = G.mode === 'daily' ? `Word ${num}` : `Practice · ${num} of ${G.words.length}`;
+  $('gScore').innerHTML = `${CHECK}${nRight(G)}`;
+  const left = Math.max(0, LIVES - (G.results.length - nRight(G)));
   $('gLives').style.display = G.mode === 'daily' ? '' : 'none';
-  $('gLives').textContent = '❤️'.repeat(Math.max(0, LIVES - miss)) + '🖤'.repeat(Math.min(LIVES, miss));
+  $('gLives').innerHTML = `${left ? HEART : HEART_OFF}${left}`;
 }
 
 function nextWord() {
   if (G.idx >= G.words.length) { finish(); return; }
   const item = G.words[G.idx];
-  typed = ''; renderAnswer();
-  $('feedback').innerHTML = '';
+  typed = ''; $('answer').className = 'answer'; renderAnswer();
+  $('feedback').className = 'feedback'; $('feedback').innerHTML = '';
   $('sentence').innerHTML = blanked(item);
-  $('status').textContent = '👂 Listen…';
+  $('status').textContent = 'Listen…';
   accepting = true; timerRunning = false;
   updateTop();
   resetTimerBar();
@@ -702,7 +752,7 @@ function nextWord() {
 function resetTimerBar() { cancelAnimationFrame(timerRAF); const b = $('timerBar'); b.style.width = '100%'; b.style.background = 'var(--good)'; }
 function startTimer() {
   timerRunning = true; timerStart = performance.now();
-  $('status').textContent = `⏱️ ${limitFor(G.idx)} seconds. Go!`;
+  $('status').textContent = `${limitFor(G.idx)} seconds · go!`;
   const tick = () => {
     const el = (performance.now() - timerStart) / 1000;
     const L = limitFor(G.idx);
@@ -717,7 +767,12 @@ function startTimer() {
 }
 function elapsed() { return timerRunning ? (performance.now() - timerStart) / 1000 : 0; }
 
-function renderAnswer() { $('answer').innerHTML = esc(typed) + '<span class="caret"></span>'; }
+function renderAnswer(done) {
+  const el = $('answer'), n = typed.length + (done ? 0 : 1);
+  const ts = Math.max(22, Math.min(46, Math.floor((Math.min(innerWidth, 560) - 40) / Math.max(n, 7)) - 4));
+  el.style.setProperty('--ts', ts + 'px');
+  el.innerHTML = [...typed].map(c => `<span class="tile">${esc(c)}</span>`).join('') + (done ? '' : '<span class="tile next"></span>');
+}
 
 function press(k) {
   if (!accepting) { if (k === 'enter') { const nb = document.querySelector('.next-btn'); if (nb) nb.click(); } return; }
@@ -761,21 +816,27 @@ function submit(timedOut) {
   updateTop();
   $('kb').classList.add('off');
   $('status').textContent = '';
-  const fb = $('feedback');
+  const fb = $('feedback'), ans = $('answer');
+  renderAnswer(true);
   if (ok) {
-    fb.innerHTML = `<div class="fb-good pop">✓ Correct!</div>`;
+    ans.className = 'answer good';
+    const cheers = ['Nice!', 'Spot on!', 'Nailed it!', 'Great!', 'Perfect!'];
+    fb.className = 'feedback good';
+    fb.innerHTML = `<div class="fb-in"><div class="fb-title"><i>✓</i>${cheers[G.results.length % cheers.length]}</div></div>`;
     $('gScore').classList.remove('pop'); void $('gScore').offsetWidth; $('gScore').classList.add('pop');
-    setTimeout(() => { if (G && !accepting) nextWord(); }, 900);
+    setTimeout(() => { if (G && !accepting) nextWord(); }, 1000);
   } else {
-    fb.innerHTML = `<div class="fb-bad">${timedOut ? '⏰ Out of time' : '✗ Not quite'}</div>
-      <div class="fb-word">${diffHtml(item.w, typed)}</div>
-      ${typed && !timedOut ? `<div class="fb-you">you typed: ${esc(typed)}</div>` : ''}
-      <button class="next-btn">Next ›</button>`;
-    $('answer').classList.remove('shake'); void $('answer').offsetWidth; $('answer').classList.add('shake');
-    const nb = fb.querySelector('.next-btn');
+    ans.className = 'answer bad';
+    ans.classList.remove('shake'); void ans.offsetWidth; ans.classList.add('shake');
     const out = G.mode === 'daily' && G.results.length - nRight(G) >= LIVES;
-    if (out) { nb.textContent = 'See results ›'; nb.onclick = () => finish(); }
-    else nb.onclick = () => nextWord();
+    fb.className = 'feedback bad';
+    fb.innerHTML = `<div class="fb-in"><div class="fb-title"><i>✗</i>${timedOut ? 'Out of time' : 'Not quite'}</div>
+      <div class="fb-lbl">Correct spelling:</div>
+      <div class="fb-word">${diffHtml(item.w, typed)}</div>
+      ${typed && !timedOut ? `<div class="fb-you">You typed: ${esc(typed)}</div>` : ''}
+      <button class="next-btn">${out ? 'See results' : 'Continue'}</button></div>`;
+    fb.querySelector('.next-btn').onclick = out ? () => finish() : () => nextWord();
+    $('gLives').classList.remove('pop'); void $('gLives').offsetWidth; $('gLives').classList.add('pop');
     speak([item.w], 0.85);
   }
 }
@@ -800,28 +861,29 @@ function renderResult(g, correct, grid, missed) {
   const daily = g.mode === 'daily';
   const total = g.results.length;
   const msg = daily
-    ? (correct >= 15 ? 'Spelling machine! 🏆' : correct >= 10 ? 'On fire! 🔥' : correct >= 5 ? 'Nice work 👍' : 'Keep practising 💪')
-    : (correct === total ? 'Perfect! 🏆' : correct * 2 >= total ? 'Nice work 👍' : 'Keep practising 💪');
+    ? (correct >= 15 ? 'Spelling machine!' : correct >= 10 ? 'On fire!' : correct >= 5 ? 'Nice work!' : 'Keep practising!')
+    : (correct === total ? 'Perfect!' : correct * 2 >= total ? 'Nice work!' : 'Keep practising!');
+  const wrong = total - correct;
   $('resultBody').innerHTML = `
     <div class="res-head">
       <div class="lbl">${daily ? `Speed Speller #${g.n}` : 'Practice round'}</div>
-      <div style="font-size:1.3rem;font-weight:800;margin:6px 0 10px">${msg}</div>
-      <div class="big">${daily ? correct : `${correct}/${total}`}</div>
-      <div class="lbl">correct</div>
+      <h2>${msg}</h2>
     </div>
-    <div class="card">
-      <div class="grid-emoji">${gridRows(grid)}</div>
-      ${daily ? `<button class="big-btn" id="shareBtn">📤 Share score</button>` : ''}
+    <div class="res-boxes">
+      <div class="res-box g"><span>Correct</span><b>${correct}</b></div>
+      <div class="res-box r"><span>Missed</span><b>${wrong}</b></div>
     </div>
+    <div class="grid-emoji">${gridRows(grid)}</div>
+    ${daily ? `<button class="big-btn blue" id="shareBtn">Share score</button>` : ''}
     <div class="card">
       <b>Your words</b>
       <ul class="wordlist">${g.results.map(r => `
         <li><span>${tile(r)} <span class="w">${r.w}</span>${!r.ok && r.typed ? ` <span class="t">(${esc(r.typed)})</span>` : ''}</span>
-        <span><button data-say="${r.w}">🔊</button></span></li>`).join('')}
+        <span><button data-say="${r.w}">Hear</button></span></li>`).join('')}
       </ul>
     </div>
-    ${missed.length ? `<button class="big-btn alt" id="practiceAgain">🎯 Practice missed words</button>` : ''}
-    <button class="big-btn alt" id="homeBtn">🏠 Home &amp; calendar</button>
+    ${missed.length ? `<button class="big-btn alt" id="practiceAgain">Practice missed words</button>` : ''}
+    <button class="big-btn" id="homeBtn">Continue</button>
     <div style="height:20px"></div>`;
   show('result');
   $('result').scrollTop = 0;
@@ -908,17 +970,17 @@ function renderHome() {
   const prog = store.get('inprog', null);
   const tc = $('todayCard');
   if (h) {
-    tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>Done ✅</span></div>
-      <div class="score-line">✅ <b>${h.correct}</b> correct</div>
+    tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>Done</span></div>
+      <div class="score-line"><b>${h.correct}</b> correct</div>
       <div class="grid-emoji">${gridRows(h.grid)}</div>
-      <button class="big-btn" id="shareToday">📤 Share score</button>
+      <button class="big-btn blue" id="shareToday">Share score</button>
       <div class="hint" style="text-align:center">New words at midnight.</div>`;
     $('shareToday').onclick = () => share(key);
   } else {
     const resume = prog && prog.key === key && prog.idx > 0;
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
       <div class="hint">Spell as many as you can. Three misses and you're out. Words get harder and the clock gets shorter. One go per day.</div>
-      <button class="big-btn" id="playBtn">${resume ? `▶️ Resume (word ${prog.idx + 1})` : '▶️ Play today’s words'}</button>`;
+      <button class="big-btn" id="playBtn">${resume ? `Resume (word ${prog.idx + 1})` : 'Play today’s words'}</button>`;
     $('playBtn').onclick = startDaily;
   }
   renderStats(); renderCal();
@@ -962,10 +1024,10 @@ $('cal').addEventListener('click', e => {
   const k = c.dataset.k, h = history[k];
   const date = new Date(k + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
   openModal(`<h3>#${h.n} · ${date}</h3>
-    <div class="score-line">✅ <b>${h.correct}</b> correct</div>
+    <div class="score-line"><b>${h.correct}</b> correct</div>
     <div class="grid-emoji">${gridRows(h.grid)}</div>
     ${h.missed && h.missed.length ? `<div class="hint" style="text-align:center">Missed: <b style="color:var(--ink)">${h.missed.join(', ')}</b></div>` : ''}
-    <button class="big-btn" id="shareDay">📤 Share</button><button class="big-btn alt" data-close>Close</button>`);
+    <button class="big-btn blue" id="shareDay">Share</button><button class="big-btn alt" data-close>Close</button>`);
   $('shareDay').onclick = () => share(k);
 });
 
@@ -975,7 +1037,7 @@ $('voiceBtn').onclick = () => {
   const rank = v => /en[-_]AU/i.test(v.lang) ? 0 : /en[-_]GB/i.test(v.lang) ? 1 : /en[-_]US/i.test(v.lang) ? 3 : 2;
   const vs = synth.getVoices().filter(v => /^en/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
   if (!vs.length) { toast('No voices found yet'); return; }
-  openModal(`<h3>Choose a voice</h3><ul class="wordlist">${vs.map((v, i) => `<li><span><span class="w" style="font-size:0.95rem">${esc(v.name)}</span> <span class="t">${v.lang}</span></span><span><button data-try="${i}">🔊</button> <button data-use="${i}">Use</button></span></li>`).join('')}</ul><button class="big-btn alt" data-close>Done</button>`);
+  openModal(`<h3>Choose a voice</h3><ul class="wordlist">${vs.map((v, i) => `<li><span><span class="w" style="font-size:0.95rem">${esc(v.name)}</span> <span class="t">${v.lang}</span></span><span><button data-try="${i}">Hear</button> <button data-use="${i}">Use</button></span></li>`).join('')}</ul><button class="big-btn alt" data-close>Done</button>`);
   $('modal').querySelectorAll('[data-try]').forEach(b => b.onclick = () => { const old = voice; voice = vs[b.dataset.try]; speak(['necessary'], 0.95); voice = old; });
   $('modal').querySelectorAll('[data-use]').forEach(b => b.onclick = () => { voice = vs[b.dataset.use]; store.set('voice', voice.name); $('voiceName').textContent = `${voice.name} (${voice.lang})`; toast('Voice saved'); });
 };

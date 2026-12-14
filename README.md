@@ -12,4 +12,4 @@ Play: https://abcoathup.github.io/speed-speller/
 - Share text shows 🟩 right and 🟥 wrong tiles. A calendar on the home screen shows each day's number. Everything is saved on the device (no login).
 - Missed words go into Practice (5 words) until they're spelled right twice.
 
-Everything is in `index.html`. Word lists are the `YEAR10`, `SENIOR` and `CHALLENGE` blocks near the top of the script: one `word|sentence` per line. Spelling is Australian/British English (colour, centre, organise) and the voice prefers an Australian voice, then British. Changing the lists changes which words come up on future days.
+Everything is in `index.html`. The look is Duolingo-inspired (white, chunky 3D buttons, letter tiles, Nunito font). Word lists are the `YEAR10`, `SENIOR` and `CHALLENGE` blocks near the top of the script: one `word|sentence` per line. Spelling is Australian/British English (colour, centre, organise) and the voice prefers an Australian voice, then British. Changing the lists changes which words come up on future days.
