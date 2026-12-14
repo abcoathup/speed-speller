@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Speed Speller">
 <title>Speed Speller</title>
-<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a 20 second timer runs out. Score is how many you get right, with a Wordle-style shareable emoji score grid, and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
+<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a 15 second timer runs out. Five words a day, about a minute; the score is how many you get right, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <style>
   :root {
@@ -76,11 +76,7 @@
     align-items: center; justify-content: center; font-size: 0.72rem; color: var(--soft); position: relative;
   }
   .cal .day .n { position: absolute; top: 3px; left: 5px; font-size: 0.62rem; }
-  .cal .day .s { font-weight: 800; font-size: 0.82rem; color: var(--ink); margin-top: 8px; }
-  .cal .day.l1 { background: #4a2433; }
-  .cal .day.l2 { background: #5a4a1e; }
-  .cal .day.l3 { background: #1f5a3a; }
-  .cal .day.l4 { background: #2a8a55; }
+  .cal .day .s { font-weight: 900; font-size: 1.25rem; color: var(--good); margin-top: 8px; }
   .cal .day.today { outline: 2px solid var(--accent); outline-offset: -2px; }
   .cal .day.blank { background: transparent; }
   .cal .day.has { cursor: pointer; }
@@ -185,25 +181,20 @@
         <button id="calNext" aria-label="Next month">›</button>
       </div>
       <div class="cal" id="cal"></div>
-      <div class="legend">
-        <span><i style="background:#2a8a55"></i>10/10</span>
-        <span><i style="background:#1f5a3a"></i>8–9</span>
-        <span><i style="background:#5a4a1e"></i>5–7</span>
-        <span><i style="background:#4a2433"></i>0–4</span>
-      </div>
+      <div class="legend">Number of words spelled right that day</div>
     </div>
 
     <div class="card">
       <b>Practice</b>
       <div class="hint" id="practiceHint"></div>
-      <button class="big-btn alt" id="practiceBtn">🎯 Practice 10 words</button>
+      <button class="big-btn alt" id="practiceBtn">🎯 Practice 5 words</button>
     </div>
 
     <div class="card">
       <b>How to play</b>
       <ul class="how">
-        <li>Everyone in the family gets the <b>same 10 words</b> each day: Year 10 level, then senior, then a few real stingers.</li>
-        <li>Each word is read out, then used in a sentence. You get <b>20 seconds</b> once it's finished talking. Run out of time and it's wrong.</li>
+        <li>Everyone in the family gets the <b>same 5 words</b> each day: Year 10 level, then senior, then a real stinger. About a minute.</li>
+        <li>Each word is read out, then used in a sentence. You get <b>15 seconds</b> once it's finished talking. Run out of time and it's wrong.</li>
         <li>Your score is how many you get right. 🟩 right &nbsp;🟥 wrong. Share your grid to see who wins today.</li>
         <li>Words you miss come back in Practice until you nail them.</li>
       </ul>
@@ -221,7 +212,7 @@
   <div class="wrap">
     <div class="topbar">
       <button class="x" id="quitBtn" aria-label="Quit">✕</button>
-      <div class="pill" id="gWord">1 / 10</div>
+      <div class="pill" id="gWord">1 / 5</div>
       <div class="pill" id="gScore">✅ 0</div>
     </div>
     <div class="timer"><div id="timerBar"></div></div>
@@ -540,8 +531,10 @@ const ALL = TIERS.flat();
 const BY_WORD = Object.fromEntries(ALL.map(x => [x.w, x]));
 
 /* ================= CONFIG ================= */
-const TIME_LIMIT = 20;               // seconds per word, once the reading finishes
-const DAILY_MIX = [3, 4, 3];         // Year 10, senior, challenge
+const TIME_LIMIT = 15;               // seconds per word, once the reading finishes
+const DAILY_MIX = [2, 2, 1];         // Year 10, senior, challenge
+const PER_DAY = DAILY_MIX.reduce((a, b) => a + b, 0);
+const totalOf = h => Array.from(h.grid).length;
 const EPOCH = Date.UTC(2026, 11, 14); // Speed Speller #1
 const SITE = 'https://abcoathup.github.io/speed-speller/';
 
@@ -643,9 +636,9 @@ function startDaily() {
 
 function startPractice() {
   const r = Math.random;
-  const due = shuffled(Object.keys(review).filter(w => BY_WORD[w]), r).slice(0, 6).map(w => BY_WORD[w]);
+  const due = shuffled(Object.keys(review).filter(w => BY_WORD[w]), r).slice(0, 3).map(w => BY_WORD[w]);
   const used = new Set(due.map(x => x.w));
-  const rest = shuffled(ALL.filter(x => !used.has(x.w)), r).slice(0, 10 - due.length);
+  const rest = shuffled(ALL.filter(x => !used.has(x.w)), r).slice(0, PER_DAY - due.length);
   const words = shuffled(due.concat(rest), r).sort((a, b) => a.tier - b.tier);
   G = { mode: 'practice', words, idx: 0, results: [] };
   beginRound(false);
@@ -781,12 +774,13 @@ function finish() {
 
 function renderResult(g, correct, grid, missed) {
   const daily = g.mode === 'daily';
-  const msg = correct === 10 ? 'Perfect! 🏆' : correct >= 8 ? 'Great spelling! 🔥' : correct >= 5 ? 'Nice work 👍' : 'Keep practising 💪';
+  const total = g.results.length;
+  const msg = correct === total ? 'Perfect! 🏆' : correct >= total - 1 ? 'Great spelling! 🔥' : correct * 2 >= total ? 'Nice work 👍' : 'Keep practising 💪';
   $('resultBody').innerHTML = `
     <div class="res-head">
       <div class="lbl">${daily ? `Speed Speller #${g.n}` : 'Practice round'}</div>
       <div style="font-size:1.3rem;font-weight:800;margin:6px 0 10px">${msg}</div>
-      <div class="big">${correct}/10</div>
+      <div class="big">${correct}/${total}</div>
       <div class="lbl">correct</div>
     </div>
     <div class="card">
@@ -813,13 +807,13 @@ function renderResult(g, correct, grid, missed) {
 
 function gridRows(grid) {
   const t = Array.from(grid);
-  return t.slice(0, 5).join('') + '<br>' + t.slice(5).join('');
+  return t.length > 5 ? t.slice(0, 5).join('') + '<br>' + t.slice(5).join('') : t.join('');
 }
 
 function shareText(key) {
   const h = history[key];
   const t = Array.from(h.grid);
-  return `⚡ Speed Speller #${h.n}\n${h.correct}/10\n${t.slice(0, 5).join('')}\n${t.slice(5).join('')}\n${SITE}`;
+  return `⚡ Speed Speller #${h.n}\n${h.correct}/${t.length}\n${t.length > 5 ? t.slice(0, 5).join('') + '\n' + t.slice(5).join('') : t.join('')}\n${SITE}`;
 }
 async function share(key) {
   const text = shareText(key);
@@ -893,7 +887,7 @@ function renderHome() {
   const tc = $('todayCard');
   if (h) {
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>Done ✅</span></div>
-      <div class="score-line"><b>${h.correct}/10</b> correct</div>
+      <div class="score-line"><b>${h.correct}/${totalOf(h)}</b> correct</div>
       <div class="grid-emoji">${gridRows(h.grid)}</div>
       <button class="big-btn" id="shareToday">📤 Share score</button>
       <div class="hint" style="text-align:center">New words at midnight.</div>`;
@@ -901,8 +895,8 @@ function renderHome() {
   } else {
     const resume = prog && prog.key === key && prog.idx > 0;
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
-      <div class="hint">10 words, Year 10 level and up. One go per day, then share your score.</div>
-      <button class="big-btn" id="playBtn">${resume ? `▶️ Resume (word ${prog.idx + 1} of 10)` : '▶️ Play today’s words'}</button>`;
+      <div class="hint">5 words, Year 10 level and up. About a minute, one go per day, then share your score.</div>
+      <button class="big-btn" id="playBtn">${resume ? `▶️ Resume (word ${prog.idx + 1} of ${PER_DAY})` : '▶️ Play today’s words'}</button>`;
     $('playBtn').onclick = startDaily;
   }
   renderStats(); renderCal();
@@ -913,14 +907,14 @@ function renderHome() {
 function renderStats() {
   const keys = Object.keys(history).sort();
   const played = keys.length;
-  const best = keys.reduce((m, k) => Math.max(m, history[k].correct), 0);
-  const perfect = keys.filter(k => history[k].correct === 10).length;
+  const bestK = keys.reduce((m, k) => !m || history[k].correct / totalOf(history[k]) > history[m].correct / totalOf(history[m]) ? k : m, null);
+  const perfect = keys.filter(k => history[k].correct === totalOf(history[k])).length;
   // current daily streak: consecutive days ending today (or yesterday if today not played yet)
   let streak = 0; const d = new Date();
   if (!history[keyOf(d)]) d.setDate(d.getDate() - 1);
   while (history[keyOf(d)]) { streak++; d.setDate(d.getDate() - 1); }
   $('stats').innerHTML = `<div><b>${played}</b><span>Played</span></div><div><b>${streak}</b><span>Day streak</span></div>
-    <div><b>${played ? best + '/10' : '–'}</b><span>Best</span></div><div><b>${perfect}</b><span>Perfect days</span></div>`;
+    <div><b>${bestK ? history[bestK].correct + '/' + totalOf(history[bestK]) : '–'}</b><span>Best</span></div><div><b>${perfect}</b><span>Perfect days</span></div>`;
 }
 
 function renderCal() {
@@ -933,8 +927,7 @@ function renderCal() {
   for (let i = 0; i < first; i++) html += '<div class="day blank"></div>';
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`, h = history[k];
-    const lvl = h ? (h.correct === 10 ? 'l4' : h.correct >= 8 ? 'l3' : h.correct >= 5 ? 'l2' : 'l1') : '';
-    html += `<div class="day ${lvl} ${h ? 'has' : ''} ${k === tk ? 'today' : ''}" data-k="${k}"><span class="n">${d}</span>${h ? `<span class="s">${h.correct}/10</span>` : ''}</div>`;
+    html += `<div class="day ${h ? 'has' : ''} ${k === tk ? 'today' : ''}" data-k="${k}"><span class="n">${d}</span>${h ? `<span class="s">${h.correct}</span>` : ''}</div>`;
   }
   $('cal').innerHTML = html;
   const now = new Date();
@@ -947,7 +940,7 @@ $('cal').addEventListener('click', e => {
   const k = c.dataset.k, h = history[k];
   const date = new Date(k + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
   openModal(`<h3>#${h.n} · ${date}</h3>
-    <div class="score-line"><b>${h.correct}/10</b> correct</div>
+    <div class="score-line"><b>${h.correct}/${totalOf(h)}</b> correct</div>
     <div class="grid-emoji">${gridRows(h.grid)}</div>
     ${h.missed && h.missed.length ? `<div class="hint" style="text-align:center">Missed: <b style="color:var(--ink)">${h.missed.join(', ')}</b></div>` : ''}
     <button class="big-btn" id="shareDay">📤 Share</button><button class="big-btn alt" data-close>Close</button>`);

@@ -6,8 +6,8 @@ Play: https://abcoathup.github.io/speed-speller/
 
 ## How it works
 
-- Everyone gets the same 10 words each day (3 Year 10, 4 senior, 3 challenge; Victorian Year 10 level and above), picked from the date.
-- Each word is read aloud with the phone's built-in voice, then used in a sentence. A 20 second timer starts when it finishes talking.
+- Everyone gets the same 5 words each day (2 Year 10, 2 senior, 1 challenge, about a minute; Victorian Year 10 level and above), picked from the date.
+- Each word is read aloud with the phone's built-in voice, then used in a sentence. A 15 second timer starts when it finishes talking.
 - Your score is how many you spell right. Running out of time counts as wrong.
 - Share text shows 🟩 right and 🟥 wrong.
 - A calendar on the home screen shows each day's score. Everything is saved on the device (no login).
