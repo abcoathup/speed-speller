@@ -255,7 +255,7 @@
 <script>
 /* ================= WORDS =================
    word|sentence (the sentence must contain the word).
-   Avoid words spelled differently in Australian/UK vs US English. */
+   Australian/British spelling throughout (colour, centre, travelled, organise). */
 const EASY = `
 because|I stayed inside because it was raining.
 friend|My best friend lives next door.
@@ -360,6 +360,20 @@ reign|The king's reign lasted forty years.
 shoulder|I hurt my shoulder.
 vegetable|Carrot is my favourite vegetable.
 ninety|My grandpa is ninety.
+colour|What colour is your new bike?
+favourite|Pizza is my favourite food.
+neighbour|Our neighbour has a big dog.
+centre|Meet me at the shopping centre.
+metre|The tree is one metre taller than me.
+litre|Buy a litre of milk.
+grey|The sky turned grey before the storm.
+tyre|We had a flat tyre on the way home.
+flavour|Which flavour of ice cream do you want?
+honour|It is an honour to meet you.
+humour|He has a great sense of humour.
+behaviour|The teacher praised our behaviour.
+theatre|We saw a show at the theatre.
+labour|Building the shed took a lot of labour.
 `;
 const MEDIUM = `
 accommodate|The hotel can accommodate fifty guests.
@@ -460,6 +474,32 @@ compliment|She gave me a nice compliment.
 complement|The sauce will complement the fish.
 desert|Camels live in the desert.
 dessert|Ice cream is my favourite dessert.
+travelled|We travelled to Bali last year.
+jewellery|She keeps her jewellery in a box.
+cancelled|The game was cancelled because of rain.
+practise|You need to practise the piano every day.
+licence|He just got his driver's licence.
+defence|Our defence stopped every attack.
+offence|He took offence at the joke.
+organise|Let's organise a party for Mum.
+realise|I didn't realise it was so late.
+recognise|I didn't recognise you with a beard.
+apologise|You should apologise to your sister.
+analyse|Scientists analyse the results.
+catalogue|Look through the toy catalogue.
+pyjamas|Put your pyjamas on.
+harbour|The boats are moored in the harbour.
+rumour|Don't spread that rumour.
+mould|There is mould on the bread.
+cheque|Grandma sent me a cheque for my birthday.
+marvellous|We had a marvellous holiday.
+enrol|You can enrol in the course online.
+fulfil|She wants to fulfil her dream.
+skilful|He is a skilful footballer.
+neighbourhood|Our neighbourhood is very quiet.
+travelling|We are travelling by train.
+counsellor|The school counsellor is very kind.
+woollen|Wear your woollen jumper.
 `;
 const HARD = `
 acquaintance|He is just an acquaintance from school.
@@ -541,6 +581,20 @@ spaghetti|We had spaghetti for dinner.
 millennium|The year two thousand began a new millennium.
 conscientiously|He worked conscientiously all term.
 bourgeois|They mocked his bourgeois taste.
+manoeuvre|It is hard to manoeuvre the trailer into the driveway.
+aluminium|Soft drink cans are made of aluminium.
+sceptical|I am sceptical about his story.
+encyclopaedia|Look it up in the encyclopaedia.
+anaesthetic|The dentist gave me an anaesthetic.
+archaeology|She wants to study archaeology.
+paediatrician|The paediatrician checked the baby.
+haemorrhage|The doctors stopped the haemorrhage.
+oesophagus|Food travels down your oesophagus.
+enrolment|Enrolment closes on Friday.
+instalment|The last instalment of the series comes out next week.
+wilful|The damage was wilful.
+plough|The farmer used a plough in the field.
+moustache|Grandpa has a bushy moustache.
 `;
 const parse = s => s.trim().split('\n').map(l => { const [w, s2] = l.split('|'); return { w: w.trim().toLowerCase(), s: s2.trim(), tier: 0 }; });
 const TIERS = [parse(EASY), parse(MEDIUM), parse(HARD)];
@@ -589,12 +643,12 @@ function pickVoice() {
   if (!synth) return;
   const vs = synth.getVoices().filter(v => /^en/i.test(v.lang));
   const saved = store.get('voice', null);
-  voice = vs.find(v => v.name === saved)
-    || vs.find(v => /en[-_]AU/i.test(v.lang) && v.localService)
-    || vs.find(v => /en[-_]GB/i.test(v.lang) && v.localService)
-    || vs.find(v => /en[-_](AU|GB)/i.test(v.lang))
-    || vs.find(v => v.default) || vs[0] || null;
-  document.getElementById('voiceName').textContent = voice ? `${voice.name} (${voice.lang})` : 'default';
+  // British English first (matches Australian spelling), then Australian, never US unless nothing else.
+  const gb = vs.filter(v => /en[-_]GB/i.test(v.lang)), au = vs.filter(v => /en[-_]AU/i.test(v.lang));
+  const enhanced = l => l.find(v => /enhanced|premium|siri/i.test(v.name)) || l.find(v => v.localService) || l[0];
+  voice = vs.find(v => v.name === saved) || enhanced(gb) || enhanced(au)
+    || vs.find(v => /en[-_](IE|NZ|ZA)/i.test(v.lang)) || null;
+  document.getElementById('voiceName').textContent = voice ? `${voice.name} (${voice.lang})` : 'British English';
 }
 if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
 
@@ -607,7 +661,8 @@ function speak(parts, rate = 0.95, onDone) {
   synth.cancel();
   parts.forEach((p, i) => {
     const u = new SpeechSynthesisUtterance(p);
-    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-AU';
+    if (!voice) pickVoice();
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-GB';
     u.rate = rate;
     if (i === parts.length - 1) { u.onend = done; u.onerror = done; }
     synth.speak(u);
@@ -974,7 +1029,8 @@ $('cal').addEventListener('click', e => {
 $('practiceBtn').onclick = startPractice;
 $('voiceBtn').onclick = () => {
   if (!synth) { toast('Speech isn’t available in this browser'); return; }
-  const vs = synth.getVoices().filter(v => /^en/i.test(v.lang));
+  const rank = v => /en[-_]GB/i.test(v.lang) ? 0 : /en[-_]AU/i.test(v.lang) ? 1 : /en[-_]US/i.test(v.lang) ? 3 : 2;
+  const vs = synth.getVoices().filter(v => /^en/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
   if (!vs.length) { toast('No voices found yet'); return; }
   openModal(`<h3>Choose a voice</h3><ul class="wordlist">${vs.map((v, i) => `<li><span><span class="w" style="font-size:0.95rem">${esc(v.name)}</span> <span class="t">${v.lang}</span></span><span><button data-try="${i}">🔊</button> <button data-use="${i}">Use</button></span></li>`).join('')}</ul><button class="big-btn alt" data-close>Done</button>`);
   $('modal').querySelectorAll('[data-try]').forEach(b => b.onclick = () => { const old = voice; voice = vs[b.dataset.try]; speak(['necessary'], 0.95); voice = old; });

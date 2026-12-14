@@ -13,4 +13,4 @@ Play: https://abcoathup.github.io/speed-speller/
 - A calendar on the home screen shows each day's score. Everything is saved on the device (no login).
 - Missed words go into Practice until they're spelled right twice.
 
-Everything is in `index.html`. Word lists are the `EASY`, `MEDIUM` and `HARD` blocks near the top of the script: one `word|sentence` per line. Avoid words spelled differently in Australian and US English. Changing the lists changes which words come up on future days.
+Everything is in `index.html`. Word lists are the `EASY`, `MEDIUM` and `HARD` blocks near the top of the script: one `word|sentence` per line. Spelling is Australian/British English (colour, centre, organise) and the voice prefers a British English voice. Changing the lists changes which words come up on future days.
