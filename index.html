@@ -203,7 +203,7 @@
     <div class="card">
       <b>How to play</b>
       <ul class="how">
-        <li>Everyone in the family gets the <b>same 10 words</b> each day, from easy to hard.</li>
+        <li>Everyone in the family gets the <b>same 10 words</b> each day: Year 10 level, then senior, then a few real stingers.</li>
         <li>Each word is read out, then used in a sentence. The <b>20 second</b> clock starts once it's finished talking.</li>
         <li>Faster answers score more. Get <b>3 in a row</b> for ×1.5, <b>5 in a row</b> for ×2.</li>
         <li>🟩 fast &nbsp;🟨 correct &nbsp;🟥 missed. Share your grid to see who wins today.</li>
@@ -255,151 +255,61 @@
 <script>
 /* ================= WORDS =================
    word|sentence (the sentence must contain the word).
-   Australian/British spelling throughout (colour, centre, travelled, organise). */
-const EASY = `
-because|I stayed inside because it was raining.
-friend|My best friend lives next door.
-believe|I believe you are telling the truth.
-beautiful|The sunset was beautiful tonight.
-different|We each picked a different flavour.
+   Australian/British spelling throughout (colour, centre, travelled, organise).
+   Level: Year 10 (Victoria) and above. */
+const YEAR10 = `
 separate|Keep the eggs separate from the flour.
 weird|That was a weird dream.
-their|The kids left their bags at the door.
-there|Put the box over there.
-where|Where did you park the car?
-wear|What will you wear to the party?
-whose|Whose phone is ringing?
-quiet|Please be quiet in the library.
-quite|The test was quite easy.
-lose|Don't lose your keys again.
-loose|My shoelace is loose.
-again|Can you say that again?
-answer|Do you know the answer?
-address|Write your address on the form.
-already|I have already finished my homework.
-although|Although it was cold, we went swimming.
 argument|The brothers had an argument about the remote.
 awkward|There was an awkward silence.
-basically|It is basically a bigger version of the old one.
-busy|The shop is busy on Saturdays.
 business|Her business sells surfboards.
 calendar|Check the calendar for the date.
-caught|He caught the ball with one hand.
-certain|Are you certain the door is locked?
-library|Return the book to the library.
 february|My birthday is in February.
-wednesday|Training is on Wednesday afternoon.
 forty|She turns forty next year.
-fourth|He came fourth in the race.
 guard|The guard checked our tickets.
-guess|Guess what I got for my birthday.
 height|What is the height of that wall?
-heard|I heard a strange noise outside.
-island|We took a ferry to the island.
 knowledge|Reading builds your knowledge.
-minute|I will be ready in a minute.
 naughty|The puppy was naughty and chewed my shoe.
-ocean|We swam in the ocean.
-often|I often walk to school.
-people|Lots of people came to the game.
-probably|It will probably rain tomorrow.
-promise|I promise to be home by six.
-question|Can I ask a question?
-really|That was really fun.
 receive|You will receive a reply soon.
-remember|Remember to feed the dog.
-science|We did an experiment in science.
-sentence|Write a full sentence.
-since|I have known him since kindergarten.
-special|Today is a special day.
 straight|Draw a straight line.
 strength|Lifting weights builds strength.
-surprise|We threw him a surprise party.
-though|It was sunny, though a bit windy.
-thought|I thought you were joking.
-through|We walked through the park.
-tomorrow|See you tomorrow.
-truly|I am truly sorry.
-village|They live in a small village.
-weight|The weight of the bag was ten kilos.
 whether|I don't know whether to laugh or cry.
-weather|The weather is great today.
-women|The women's team won the final.
-written|The letter was written in pencil.
-young|He is too young to drive.
-piece|Can I have a piece of cake?
-peace|The treaty brought peace.
-breathe|Breathe in slowly.
-breath|Take a deep breath.
-choose|Choose a card.
-chose|She chose the red one.
-clothes|Fold your clothes.
-coming|Are you coming to the beach?
 eighth|This is his eighth birthday.
-enough|Have we got enough chairs?
 exercise|Exercise is good for you.
 experience|It was an amazing experience.
-famous|She wants to be famous.
 foreign|He speaks a foreign language.
 government|The government passed a new law.
 grammar|Check your grammar before you hand it in.
-happened|What happened at school today?
 interrupt|Please don't interrupt me.
-material|The jacket is made of a soft material.
 mischief|The twins are always up to mischief.
-natural|It is a natural reaction.
-opposite|Hot is the opposite of cold.
 particular|Do you want a particular seat?
-perhaps|Perhaps we can go tomorrow.
-popular|That song is really popular.
-position|What position do you play?
 potatoes|We had roast potatoes for dinner.
-pressure|The tyres need more pressure.
-regular|He is a regular at the cafe.
 reign|The king's reign lasted forty years.
-shoulder|I hurt my shoulder.
-vegetable|Carrot is my favourite vegetable.
 ninety|My grandpa is ninety.
-colour|What colour is your new bike?
 favourite|Pizza is my favourite food.
 neighbour|Our neighbour has a big dog.
-centre|Meet me at the shopping centre.
-metre|The tree is one metre taller than me.
-litre|Buy a litre of milk.
-grey|The sky turned grey before the storm.
-tyre|We had a flat tyre on the way home.
-flavour|Which flavour of ice cream do you want?
 honour|It is an honour to meet you.
 humour|He has a great sense of humour.
 behaviour|The teacher praised our behaviour.
 theatre|We saw a show at the theatre.
 labour|Building the shed took a lot of labour.
-`;
-const MEDIUM = `
 accommodate|The hotel can accommodate fifty guests.
 accidentally|I accidentally deleted the photo.
 achieve|You can achieve anything with practice.
 acquire|The club wants to acquire a new player.
-across|We swam across the river.
 aggressive|The dog was aggressive toward strangers.
 apparent|It was apparent that he was tired.
-appearance|She changed her appearance for the play.
-beginning|The beginning of the movie was slow.
 bizarre|What a bizarre thing to say.
-category|Pick a category.
 cemetery|The old cemetery is on the hill.
 changeable|The weather is very changeable in spring.
 colleague|Mum had lunch with a colleague.
 committee|The committee voted yes.
-competition|He won the competition.
-completely|I completely forgot.
 conscience|My conscience told me to own up.
 conscious|He was conscious after the fall.
 convenient|Is Tuesday convenient for you?
 curiosity|Curiosity killed the cat.
 definitely|I will definitely be there.
 desperate|They were desperate for water.
-develop|Photos used to take days to develop.
 disappear|Watch the coin disappear.
 disappoint|I don't want to disappoint the coach.
 discipline|It takes discipline to train every day.
@@ -407,18 +317,14 @@ embarrass|Please don't embarrass me in front of my friends.
 environment|We must protect the environment.
 equipment|Pack your sports equipment.
 exaggerate|Don't exaggerate, it wasn't that big.
-excellent|That was an excellent goal.
 existence|Do you believe in the existence of aliens?
 familiar|Your face looks familiar.
 fascinate|Sharks fascinate me.
-finally|We finally made it home.
 guarantee|The phone comes with a guarantee.
 harass|Don't harass the cat.
 humorous|He gave a humorous speech.
 immediately|Come here immediately.
-incredible|The view was incredible.
 independent|She is very independent.
-interesting|That is an interesting idea.
 irrelevant|That detail is irrelevant.
 jealous|He was jealous of his brother's new bike.
 knowledgeable|Our guide was very knowledgeable.
@@ -443,17 +349,13 @@ psychology|She wants to study psychology.
 recommend|I recommend the pizza.
 relevant|Is that relevant to the question?
 restaurant|We booked a table at the restaurant.
-rhyme|Cat and hat rhyme.
 rhythm|Clap along to the rhythm.
 schedule|Check the bus schedule.
 secretary|The secretary answered the phone.
 sincerely|I sincerely hope you feel better.
 souvenir|I bought a souvenir from Japan.
-successful|The launch was successful.
 sufficient|We have sufficient food for the trip.
-temperature|The temperature dropped overnight.
 thorough|Give your room a thorough clean.
-tongue|Don't stick your tongue out.
 tragedy|The fire was a tragedy.
 twelfth|Today is the twelfth of the month.
 unnecessary|That noise is unnecessary.
@@ -461,19 +363,14 @@ vacuum|Vacuum the carpet.
 vehicle|Park the vehicle in the garage.
 vicious|The storm was vicious.
 yacht|They sailed the yacht around the bay.
-accept|I accept your apology.
-except|Everyone came except Tom.
 affect|Lack of sleep can affect your mood.
 effect|The medicine had a quick effect.
-advice|Can you give me some advice?
 stationary|The car was stationary at the lights.
 stationery|Pens and paper are kept in the stationery cupboard.
 principal|The principal spoke at assembly.
 principle|It is a matter of principle.
 compliment|She gave me a nice compliment.
 complement|The sauce will complement the fish.
-desert|Camels live in the desert.
-dessert|Ice cream is my favourite dessert.
 travelled|We travelled to Bali last year.
 jewellery|She keeps her jewellery in a box.
 cancelled|The game was cancelled because of rain.
@@ -501,23 +398,20 @@ travelling|We are travelling by train.
 counsellor|The school counsellor is very kind.
 woollen|Wear your woollen jumper.
 `;
-const HARD = `
+const SENIOR = `
 acquaintance|He is just an acquaintance from school.
 acknowledge|Please acknowledge my email.
 amateur|He is an amateur photographer.
 anonymous|The donation was anonymous.
 apparently|Apparently the show was cancelled.
-bureaucracy|The bureaucracy slowed everything down.
 camouflage|The lizard uses camouflage to hide.
 catastrophe|The flood was a catastrophe.
 chauffeur|A chauffeur drove them to the wedding.
-connoisseur|He is a coffee connoisseur.
 conscientious|She is a conscientious student.
 consensus|The group reached a consensus.
 correspondence|Keep a copy of all correspondence.
 deceive|Don't try to deceive me.
 dilemma|I am in a real dilemma.
-entrepreneur|The young entrepreneur started an app company.
 fluorescent|He wore a fluorescent vest.
 foreseeable|No changes are planned for the foreseeable future.
 gauge|The fuel gauge says empty.
@@ -525,16 +419,13 @@ hierarchy|There is a strict hierarchy in the army.
 hygiene|Good hygiene stops germs spreading.
 hypocrite|Don't be a hypocrite.
 indispensable|She is indispensable to the team.
-liaison|She is the liaison between the two teams.
 lieutenant|The lieutenant gave the order.
 mischievous|The mischievous kitten knocked over the vase.
 misspell|It is easy to misspell this word.
-mnemonic|A mnemonic helps you remember facts.
 necessarily|That is not necessarily true.
 negotiate|We had to negotiate a better price.
 nuisance|The flies are a nuisance.
 occurrence|Snow is a rare occurrence here.
-onomatopoeia|Buzz and hiss are examples of onomatopoeia.
 pharaoh|The pharaoh was buried in a pyramid.
 perseverance|Perseverance pays off in the end.
 playwright|The playwright wrote a new comedy.
@@ -546,10 +437,8 @@ questionnaire|Fill in the questionnaire.
 receipt|Keep the receipt in case it breaks.
 rehearsal|The dress rehearsal is on Friday.
 reminiscent|The smell is reminiscent of my grandma's kitchen.
-silhouette|We saw his silhouette against the window.
 sovereign|Australia is a sovereign nation.
 supersede|The new rules supersede the old ones.
-surveillance|The bank is under video surveillance.
 susceptible|Young children are susceptible to colds.
 threshold|He paused at the threshold of the door.
 unanimous|The vote was unanimous.
@@ -567,7 +456,6 @@ miscellaneous|The drawer is full of miscellaneous junk.
 pastime|Fishing is his favourite pastime.
 pneumonia|She was in hospital with pneumonia.
 prejudice|We must fight prejudice.
-pseudonym|The author wrote under a pseudonym.
 rhinoceros|The rhinoceros has very thick skin.
 symmetry|The butterfly's wings show perfect symmetry.
 tyranny|The people rose up against tyranny.
@@ -580,31 +468,83 @@ cappuccino|Dad ordered a cappuccino.
 spaghetti|We had spaghetti for dinner.
 millennium|The year two thousand began a new millennium.
 conscientiously|He worked conscientiously all term.
-bourgeois|They mocked his bourgeois taste.
 manoeuvre|It is hard to manoeuvre the trailer into the driveway.
 aluminium|Soft drink cans are made of aluminium.
 sceptical|I am sceptical about his story.
-encyclopaedia|Look it up in the encyclopaedia.
 anaesthetic|The dentist gave me an anaesthetic.
 archaeology|She wants to study archaeology.
-paediatrician|The paediatrician checked the baby.
-haemorrhage|The doctors stopped the haemorrhage.
-oesophagus|Food travels down your oesophagus.
 enrolment|Enrolment closes on Friday.
 instalment|The last instalment of the series comes out next week.
 wilful|The damage was wilful.
 plough|The farmer used a plough in the field.
 moustache|Grandpa has a bushy moustache.
 `;
+const CHALLENGE = `
+ubiquitous|Smartphones are now ubiquitous.
+quintessential|A meat pie at the footy is the quintessential Aussie experience.
+acquiesce|She refused to acquiesce to their demands.
+entrepreneurial|She has an entrepreneurial spirit.
+liaise|You will liaise with the other school.
+fuchsia|She wore a fuchsia dress.
+diarrhoea|The bad prawns gave him diarrhoea.
+psychiatrist|She went to see a psychiatrist.
+pharmaceutical|He works for a pharmaceutical company.
+ingenious|What an ingenious idea.
+inoculate|Doctors inoculate children against measles.
+recurrence|We want to prevent a recurrence of the problem.
+desiccated|Add desiccated coconut to the mix.
+vacillate|He tends to vacillate between the two options.
+sacrilegious|Some thought the joke was sacrilegious.
+idiosyncrasy|Humming while he works is his idiosyncrasy.
+minuscule|The difference was minuscule.
+renaissance|The town is having a renaissance.
+sergeant|The sergeant shouted orders.
+colonel|The colonel led the regiment.
+cantankerous|The cantankerous old man yelled at the kids.
+obsequious|The waiter was almost obsequious.
+rhododendron|The rhododendron flowered in spring.
+asthma|He uses a puffer for his asthma.
+chrysanthemum|Mum loves a chrysanthemum on Mother's Day.
+dachshund|Our dachshund has very short legs.
+mortgage|They took out a mortgage on the house.
+yoghurt|I had yoghurt for breakfast.
+reconnaissance|The soldiers went on a reconnaissance mission.
+bouquet|He gave her a bouquet of roses.
+disastrous|The camping trip was disastrous.
+paraphernalia|The shed was full of fishing paraphernalia.
+epitome|She is the epitome of calm.
+hyperbole|Saying I'm starving is hyperbole.
+quarantine|The travellers were placed in quarantine.
+juxtaposition|The juxtaposition of old and new buildings is striking.
+haemoglobin|Haemoglobin carries oxygen in your blood.
+manoeuvrable|The small boat is very manoeuvrable.
+accessible|The building is accessible by wheelchair.
+conscientiousness|Her conscientiousness impressed the teachers.
+mediocre|The food was mediocre.
+silhouette|We saw his silhouette against the window.
+onomatopoeia|Buzz and hiss are examples of onomatopoeia.
+connoisseur|He is a coffee connoisseur.
+bureaucracy|The bureaucracy slowed everything down.
+haemorrhage|The doctors stopped the haemorrhage.
+oesophagus|Food travels down your oesophagus.
+encyclopaedia|Look it up in the encyclopaedia.
+paediatrician|The paediatrician checked the baby.
+pseudonym|The author wrote under a pseudonym.
+mnemonic|A mnemonic helps you remember facts.
+liaison|She is the liaison between the two teams.
+surveillance|The bank is under video surveillance.
+entrepreneur|The young entrepreneur started an app company.
+bourgeois|They mocked his bourgeois taste.
+`;
 const parse = s => s.trim().split('\n').map(l => { const [w, s2] = l.split('|'); return { w: w.trim().toLowerCase(), s: s2.trim(), tier: 0 }; });
-const TIERS = [parse(EASY), parse(MEDIUM), parse(HARD)];
+const TIERS = [parse(YEAR10), parse(SENIOR), parse(CHALLENGE)];
 TIERS.forEach((t, i) => t.forEach(x => x.tier = i));
 const ALL = TIERS.flat();
 const BY_WORD = Object.fromEntries(ALL.map(x => [x.w, x]));
 
 /* ================= CONFIG ================= */
 const TIME_LIMIT = 20;               // seconds per word, once the reading finishes
-const DAILY_MIX = [3, 4, 3];         // easy, medium, hard
+const DAILY_MIX = [3, 4, 3];         // Year 10, senior, challenge
 const EPOCH = Date.UTC(2026, 11, 14); // Speed Speller #1
 const SITE = 'https://abcoathup.github.io/speed-speller/';
 
@@ -643,12 +583,12 @@ function pickVoice() {
   if (!synth) return;
   const vs = synth.getVoices().filter(v => /^en/i.test(v.lang));
   const saved = store.get('voice', null);
-  // British English first (matches Australian spelling), then Australian, never US unless nothing else.
+  // Australian voice first, then British; never US unless nothing else.
   const gb = vs.filter(v => /en[-_]GB/i.test(v.lang)), au = vs.filter(v => /en[-_]AU/i.test(v.lang));
   const enhanced = l => l.find(v => /enhanced|premium|siri/i.test(v.name)) || l.find(v => v.localService) || l[0];
-  voice = vs.find(v => v.name === saved) || enhanced(gb) || enhanced(au)
+  voice = vs.find(v => v.name === saved) || enhanced(au) || enhanced(gb)
     || vs.find(v => /en[-_](IE|NZ|ZA)/i.test(v.lang)) || null;
-  document.getElementById('voiceName').textContent = voice ? `${voice.name} (${voice.lang})` : 'British English';
+  document.getElementById('voiceName').textContent = voice ? `${voice.name} (${voice.lang})` : 'Australian English';
 }
 if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
 
@@ -662,7 +602,7 @@ function speak(parts, rate = 0.95, onDone) {
   parts.forEach((p, i) => {
     const u = new SpeechSynthesisUtterance(p);
     if (!voice) pickVoice();
-    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-GB';
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-AU';
     u.rate = rate;
     if (i === parts.length - 1) { u.onend = done; u.onerror = done; }
     synth.speak(u);
@@ -973,7 +913,7 @@ function renderHome() {
   } else {
     const resume = prog && prog.key === key && prog.idx > 0;
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
-      <div class="hint">10 words, easy to hard. One go per day, then share your score.</div>
+      <div class="hint">10 words, Year 10 level and up. One go per day, then share your score.</div>
       <button class="big-btn" id="playBtn">${resume ? `▶️ Resume (word ${prog.idx + 1} of 10)` : '▶️ Play today’s words'}</button>`;
     $('playBtn').onclick = startDaily;
   }
@@ -1029,7 +969,7 @@ $('cal').addEventListener('click', e => {
 $('practiceBtn').onclick = startPractice;
 $('voiceBtn').onclick = () => {
   if (!synth) { toast('Speech isn’t available in this browser'); return; }
-  const rank = v => /en[-_]GB/i.test(v.lang) ? 0 : /en[-_]AU/i.test(v.lang) ? 1 : /en[-_]US/i.test(v.lang) ? 3 : 2;
+  const rank = v => /en[-_]AU/i.test(v.lang) ? 0 : /en[-_]GB/i.test(v.lang) ? 1 : /en[-_]US/i.test(v.lang) ? 3 : 2;
   const vs = synth.getVoices().filter(v => /^en/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
   if (!vs.length) { toast('No voices found yet'); return; }
   openModal(`<h3>Choose a voice</h3><ul class="wordlist">${vs.map((v, i) => `<li><span><span class="w" style="font-size:0.95rem">${esc(v.name)}</span> <span class="t">${v.lang}</span></span><span><button data-try="${i}">🔊</button> <button data-use="${i}">Use</button></span></li>`).join('')}</ul><button class="big-btn alt" data-close>Done</button>`);
