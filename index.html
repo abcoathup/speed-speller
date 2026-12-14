@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Speed Speller">
 <title>Speed Speller</title>
-<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a timer that gets shorter each word runs out. Words get harder and the round keeps going until the first miss; the score is how many in a row, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
+<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a timer that gets shorter each word runs out. Words get harder and the round ends on the third miss; the score is how many you get right, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <style>
   :root {
@@ -212,7 +212,7 @@
       <ul class="how">
         <li>Everyone in the family gets the <b>same words</b> each day, in the same order: Year 10 level first, then senior, then real stingers.</li>
         <li>Each word is read out, then used in a sentence. The clock starts once it's finished talking: <b>15 seconds</b> for the first word, then one second less each word, down to <b>8</b>.</li>
-        <li>Keep going until you miss one or run out of time. Your score is <b>how many in a row</b>. Share it to see who wins today.</li>
+        <li>You have <b>3 lives</b> ❤️❤️❤️. A wrong spelling or running out of time costs one. Your score is <b>how many you get right</b> before you're out. Share it to see who wins today.</li>
         <li>Words you miss come back in Practice until you nail them.</li>
       </ul>
       <div class="hint">No sound? Turn the volume up and check the silent switch.</div>
@@ -230,6 +230,7 @@
     <div class="topbar">
       <button class="x" id="quitBtn" aria-label="Quit">✕</button>
       <div class="pill" id="gWord">1 / 5</div>
+      <div class="pill" id="gLives">❤️❤️❤️</div>
       <div class="pill" id="gScore">✅ 0</div>
     </div>
     <div class="timer"><div id="timerBar"></div></div>
@@ -551,6 +552,7 @@ const BY_WORD = Object.fromEntries(ALL.map(x => [x.w, x]));
 // Seconds for each word once the reading finishes: 15, 14, 13 ... down to a floor of 8.
 const limitFor = i => Math.max(8, 15 - i);
 const PRACTICE_N = 5;
+const LIVES = 3;                       // daily round ends on the 3rd miss
 const EPOCH = Date.UTC(2026, 11, 14); // Speed Speller #1
 const SITE = 'https://abcoathup.github.io/speed-speller/';
 
@@ -678,6 +680,9 @@ function updateTop() {
   const num = Math.min(G.results.length + (accepting ? 1 : 0), G.words.length);
   $('gWord').textContent = G.mode === 'daily' ? `Word ${num}` : `${num} / ${G.words.length}`;
   $('gScore').textContent = `✅ ${nRight(G)}`;
+  const miss = G.results.length - nRight(G);
+  $('gLives').style.display = G.mode === 'daily' ? '' : 'none';
+  $('gLives').textContent = '❤️'.repeat(Math.max(0, LIVES - miss)) + '🖤'.repeat(Math.min(LIVES, miss));
 }
 
 function nextWord() {
@@ -768,14 +773,16 @@ function submit(timedOut) {
       <button class="next-btn">Next ›</button>`;
     $('answer').classList.remove('shake'); void $('answer').offsetWidth; $('answer').classList.add('shake');
     const nb = fb.querySelector('.next-btn');
-    if (G.mode === 'daily') { nb.textContent = 'See results ›'; nb.onclick = () => finish(); }
+    const out = G.mode === 'daily' && G.results.length - nRight(G) >= LIVES;
+    if (out) { nb.textContent = 'See results ›'; nb.onclick = () => finish(); }
     else nb.onclick = () => nextWord();
     speak([item.w], 0.85);
   }
 }
 
 function finish() {
-  cancelAnimationFrame(timerRAF);
+  if (!G) return;
+  cancelAnimationFrame(timerRAF); accepting = false;
   if (synth) synth.cancel();
   const correct = G.results.filter(r => r.ok).length;
   const grid = G.results.map(tile).join('');
@@ -793,14 +800,14 @@ function renderResult(g, correct, grid, missed) {
   const daily = g.mode === 'daily';
   const total = g.results.length;
   const msg = daily
-    ? (correct >= 15 ? 'Spelling machine! 🏆' : correct >= 10 ? 'Unstoppable! 🔥' : correct >= 5 ? 'Nice run 👍' : 'Keep practising 💪')
+    ? (correct >= 15 ? 'Spelling machine! 🏆' : correct >= 10 ? 'On fire! 🔥' : correct >= 5 ? 'Nice work 👍' : 'Keep practising 💪')
     : (correct === total ? 'Perfect! 🏆' : correct * 2 >= total ? 'Nice work 👍' : 'Keep practising 💪');
   $('resultBody').innerHTML = `
     <div class="res-head">
       <div class="lbl">${daily ? `Speed Speller #${g.n}` : 'Practice round'}</div>
       <div style="font-size:1.3rem;font-weight:800;margin:6px 0 10px">${msg}</div>
       <div class="big">${daily ? correct : `${correct}/${total}`}</div>
-      <div class="lbl">${daily ? 'in a row' : 'correct'}</div>
+      <div class="lbl">correct</div>
     </div>
     <div class="card">
       <div class="grid-emoji">${gridRows(grid)}</div>
@@ -833,7 +840,7 @@ function gridRows(grid) { return gridLines(grid).join('<br>'); }
 
 function shareText(key) {
   const h = history[key];
-  return `⚡ Speed Speller #${h.n}\n🔥 ${h.correct} in a row\n${gridLines(h.grid).join('\n')}\n${SITE}`;
+  return `⚡ Speed Speller #${h.n}\n✅ ${h.correct} correct\n${gridLines(h.grid).join('\n')}\n${SITE}`;
 }
 async function share(key) {
   const text = shareText(key);
@@ -886,23 +893,14 @@ $('sentBtn').onclick = () => { if (G && G.words[G.idx]) speak([G.words[G.idx].s]
 $('quitBtn').onclick = () => {
   if (!G) return;
   const daily = G.mode === 'daily';
-  openModal(`<h3>Leave this round?</h3><p class="hint" style="text-align:center">${daily ? 'Leaving while the clock is running counts as a miss and ends today’s run.' : 'Practice progress won’t be kept.'}</p>
+  openModal(`<h3>Leave this round?</h3><p class="hint" style="text-align:center">${daily ? 'Leaving ends today’s round now, with the score you have so far.' : 'Practice progress won’t be kept.'}</p>
     <button class="big-btn" data-close>Keep playing</button><button class="big-btn alt" id="reallyQuit">Leave</button>`);
   $('reallyQuit').onclick = () => {
     closeModal(); cancelAnimationFrame(timerRAF); accepting = false; if (synth) synth.cancel();
-    // Unanswered word counts as missed for the daily, so quitting can't dodge a hard word.
-    if (daily && G.idx < G.words.length && timerRunning) submitQuitMiss();
+    if (daily) { finish(); return; }
     G = null; renderHome(); show('home');
   };
 };
-function submitQuitMiss() {
-  const item = G.words[G.idx];
-  review[item.w] = 2; store.set('review', review);
-  G.results.push({ w: item.w, ok: false, t: limitFor(G.idx), typed: '' });
-  const correct = G.results.filter(r => r.ok).length;
-  history[G.key] = { n: G.n, correct, grid: G.results.map(tile).join(''), missed: [item.w] };
-  store.set('history', history); store.set('inprog', null);
-}
 
 /* ================= HOME ================= */
 let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
@@ -913,7 +911,7 @@ function renderHome() {
   const tc = $('todayCard');
   if (h) {
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>Done ✅</span></div>
-      <div class="score-line">🔥 <b>${h.correct}</b> in a row</div>
+      <div class="score-line">✅ <b>${h.correct}</b> correct</div>
       <div class="grid-emoji">${gridRows(h.grid)}</div>
       <button class="big-btn" id="shareToday">📤 Share score</button>
       <div class="hint" style="text-align:center">New words at midnight.</div>`;
@@ -921,7 +919,7 @@ function renderHome() {
   } else {
     const resume = prog && prog.key === key && prog.idx > 0;
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
-      <div class="hint">Spell as many as you can in a row. Words get harder and the clock gets shorter. One go per day, then share your score.</div>
+      <div class="hint">Spell as many as you can. Three misses and you're out. Words get harder and the clock gets shorter. One go per day.</div>
       <button class="big-btn" id="playBtn">${resume ? `▶️ Resume (word ${prog.idx + 1})` : '▶️ Play today’s words'}</button>`;
     $('playBtn').onclick = startDaily;
   }
@@ -940,7 +938,7 @@ function renderStats() {
   if (!history[keyOf(d)]) d.setDate(d.getDate() - 1);
   while (history[keyOf(d)]) { streak++; d.setDate(d.getDate() - 1); }
   $('stats').innerHTML = `<div><b>${played}</b><span>Played</span></div><div><b>${streak}</b><span>Day streak</span></div>
-    <div><b>${played ? best : '–'}</b><span>Best run</span></div><div><b>${played ? avg : '–'}</b><span>Average</span></div>`;
+    <div><b>${played ? best : '–'}</b><span>Best</span></div><div><b>${played ? avg : '–'}</b><span>Average</span></div>`;
 }
 
 function renderCal() {
@@ -966,7 +964,7 @@ $('cal').addEventListener('click', e => {
   const k = c.dataset.k, h = history[k];
   const date = new Date(k + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
   openModal(`<h3>#${h.n} · ${date}</h3>
-    <div class="score-line">🔥 <b>${h.correct}</b> in a row</div>
+    <div class="score-line">✅ <b>${h.correct}</b> correct</div>
     <div class="grid-emoji">${gridRows(h.grid)}</div>
     ${h.missed && h.missed.length ? `<div class="hint" style="text-align:center">Missed: <b style="color:var(--ink)">${h.missed.join(', ')}</b></div>` : ''}
     <button class="big-btn" id="shareDay">📤 Share</button><button class="big-btn alt" data-close>Close</button>`);
