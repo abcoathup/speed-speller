@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14162b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Speed Speller">
+<title>Speed Speller</title>
+<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a 20 second timer runs out. Streak multipliers, a Wordle-style shareable emoji score grid, and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<style>
+  :root {
+    --bg: #14162b;
+    --card: #1f2240;
+    --card2: #2a2e55;
+    --ink: #f3f4ff;
+    --soft: #9aa0c8;
+    --accent: #ffd23f;
+    --accent-ink: #1b1600;
+    --good: #3ddc84;
+    --warn: #ffb020;
+    --bad: #ff5470;
+    --key: #3a3f72;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    position: fixed; inset: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .screen {
+    position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
+    padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .screen.on { display: flex; }
+  .wrap { width: 100%; max-width: 560px; }
+
+  /* ---------- Home ---------- */
+  #home { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .logo { text-align: center; margin: 8px 0 4px; }
+  .logo h1 { margin: 0; font-size: 2.1rem; letter-spacing: 0.01em; }
+  .logo h1 span { color: var(--accent); }
+  .logo .sub { color: var(--soft); margin-top: 2px; }
+  .card { background: var(--card); border-radius: 18px; padding: 16px; margin-top: 14px; }
+  .big-btn {
+    display: block; width: 100%; padding: 16px; border-radius: 14px; font-size: 1.2rem; font-weight: 700;
+    background: var(--accent); color: var(--accent-ink); margin-top: 10px;
+  }
+  .big-btn:active { transform: scale(0.98); }
+  .big-btn.alt { background: var(--card2); color: var(--ink); }
+  .today-title { display: flex; justify-content: space-between; align-items: baseline; }
+  .today-title b { font-size: 1.15rem; }
+  .today-title span { color: var(--soft); font-size: 0.9rem; }
+  .hint { color: var(--soft); font-size: 0.85rem; margin-top: 8px; line-height: 1.35; }
+  .grid-emoji { font-size: 1.5rem; letter-spacing: 2px; line-height: 1.25; text-align: center; margin: 8px 0; }
+  .score-line { text-align: center; font-size: 1.05rem; }
+  .score-line b { font-size: 1.6rem; color: var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .stats div b { display: block; font-size: 1.4rem; }
+  .stats div span { font-size: 0.72rem; color: var(--soft); }
+
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-head b { font-size: 1.05rem; }
+  .cal-head button { background: var(--card2); width: 40px; height: 36px; border-radius: 10px; font-size: 1.1rem; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal .dow { text-align: center; font-size: 0.7rem; color: var(--soft); padding-bottom: 2px; }
+  .cal .day {
+    aspect-ratio: 1 / 1.05; border-radius: 9px; background: #1a1d38; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-size: 0.72rem; color: var(--soft); position: relative;
+  }
+  .cal .day .n { position: absolute; top: 3px; left: 5px; font-size: 0.62rem; }
+  .cal .day .s { font-weight: 800; font-size: 0.82rem; color: var(--ink); margin-top: 8px; }
+  .cal .day.l1 { background: #4a2433; }
+  .cal .day.l2 { background: #5a4a1e; }
+  .cal .day.l3 { background: #1f5a3a; }
+  .cal .day.l4 { background: #2a8a55; }
+  .cal .day.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cal .day.blank { background: transparent; }
+  .cal .day.has { cursor: pointer; }
+  .legend { display: flex; gap: 10px; justify-content: center; font-size: 0.7rem; color: var(--soft); margin-top: 10px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+
+  .how li { margin: 4px 0; }
+  .how { color: var(--soft); font-size: 0.9rem; line-height: 1.4; padding-left: 18px; margin: 6px 0 0; }
+  .how b { color: var(--ink); }
+  .foot { text-align: center; color: var(--soft); font-size: 0.75rem; margin: 18px 0 8px; }
+  .foot button { background: none; color: var(--soft); text-decoration: underline; font-size: 0.75rem; }
+
+  /* ---------- Game ---------- */
+  #game { justify-content: flex-start; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .topbar .x { background: var(--card); width: 40px; height: 40px; border-radius: 12px; font-size: 1.1rem; }
+  .pill { background: var(--card); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
+  .pill.streak { color: var(--warn); }
+  .timer { height: 10px; border-radius: 6px; background: var(--card); overflow: hidden; margin-top: 10px; }
+  .timer div { height: 100%; width: 100%; background: var(--good); border-radius: 6px; transition: background 0.3s; }
+  .prompt { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; text-align: center; }
+  .speak-row { display: flex; gap: 10px; justify-content: center; }
+  .speak-row button { background: var(--card2); border-radius: 14px; padding: 12px 16px; font-size: 1rem; font-weight: 700; }
+  .speak-row button.main { background: var(--accent); color: var(--accent-ink); }
+  .sentence { color: var(--soft); font-size: 1.02rem; margin: 14px 6px 0; line-height: 1.35; min-height: 2.7em; }
+  .sentence u { color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--soft); padding: 0 1.2em; }
+  .status { color: var(--soft); font-size: 0.85rem; margin-top: 8px; min-height: 1.2em; }
+  .answer {
+    font-size: clamp(1.8rem, 8.5vw, 2.6rem); font-weight: 800; letter-spacing: 0.06em; min-height: 1.4em;
+    margin-top: 14px; word-break: break-all; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .answer .caret { display: inline-block; width: 3px; height: 1em; background: var(--accent); vertical-align: -0.12em; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .feedback { min-height: 5.2em; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .fb-good { color: var(--good); font-size: 1.3rem; font-weight: 800; }
+  .fb-bad { color: var(--bad); font-size: 1.15rem; font-weight: 800; }
+  .fb-word { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.05em; margin-top: 4px; }
+  .fb-word .wrong { color: var(--bad); text-decoration: underline; }
+  .fb-word .miss { color: var(--warn); }
+  .fb-you { color: var(--soft); font-size: 0.9rem; margin-top: 2px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .next-btn { margin-top: 8px; background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: 10px 26px; font-weight: 800; font-size: 1.05rem; }
+  .shake { animation: shake 0.35s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  .pop { animation: pop 0.35s; }
+  @keyframes pop { 50% { transform: scale(1.15); } }
+
+  .kb { width: 100%; max-width: 560px; margin-top: 8px; }
+  .kb .row { display: flex; gap: 5px; justify-content: center; margin-bottom: 6px; }
+  .kb button {
+    flex: 1; max-width: 52px; height: clamp(44px, 7.2vh, 60px); border-radius: 8px; background: var(--key);
+    font-size: 1.2rem; font-weight: 700; text-transform: uppercase; padding: 0;
+  }
+  .kb button.wide { flex: 1.6; max-width: 84px; font-size: 0.85rem; }
+  .kb button.enter { background: var(--accent); color: var(--accent-ink); }
+  .kb button:active { filter: brightness(1.4); }
+  .kb.off { opacity: 0.4; pointer-events: none; }
+
+  /* ---------- Results / modal ---------- */
+  #result { overflow-y: auto; }
+  .res-head { text-align: center; margin-top: 10px; }
+  .res-head .big { font-size: 3rem; font-weight: 900; color: var(--accent); line-height: 1; }
+  .res-head .lbl { color: var(--soft); }
+  .res-meta { display: flex; justify-content: center; gap: 18px; margin-top: 10px; font-weight: 700; }
+  .wordlist { list-style: none; padding: 0; margin: 6px 0 0; }
+  .wordlist li { display: flex; justify-content: space-between; align-items: center; padding: 9px 4px; border-bottom: 1px solid #2c3060; gap: 8px; }
+  .wordlist li:last-child { border-bottom: 0; }
+  .wordlist .w { font-weight: 800; font-size: 1.05rem; }
+  .wordlist .t { color: var(--soft); font-size: 0.85rem; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .wordlist button { background: var(--card2); border-radius: 10px; padding: 6px 10px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(5,6,18,0.7); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+  .modal-bg.on { display: flex; }
+  .modal { background: var(--card); border-radius: 20px; padding: 18px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
+  .modal h3 { margin: 0 0 4px; text-align: center; }
+  .toast {
+    position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translateX(-50%) translateY(-120%);
+    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; transition: transform 0.25s; z-index: 20;
+  }
+  .toast.on { transform: translateX(-50%) translateY(0); }
+  .countdown { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 6rem; font-weight: 900; color: var(--accent); background: rgba(20,22,43,0.92); z-index: 5; }
+  .countdown.on { display: flex; }
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="screen on">
+  <div class="wrap">
+    <div class="logo">
+      <h1>⚡ Speed <span>Speller</span></h1>
+      <div class="sub">Hear it. Spell it. Beat the clock.</div>
+    </div>
+
+    <div class="card" id="todayCard"></div>
+
+    <div class="card">
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="card">
+      <div class="cal-head">
+        <button id="calPrev" aria-label="Previous month">‹</button>
+        <b id="calTitle"></b>
+        <button id="calNext" aria-label="Next month">›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend">
+        <span><i style="background:#2a8a55"></i>10/10</span>
+        <span><i style="background:#1f5a3a"></i>8–9</span>
+        <span><i style="background:#5a4a1e"></i>5–7</span>
+        <span><i style="background:#4a2433"></i>0–4</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>Practice</b>
+      <div class="hint" id="practiceHint"></div>
+      <button class="big-btn alt" id="practiceBtn">🎯 Practice 10 words</button>
+    </div>
+
+    <div class="card">
+      <b>How to play</b>
+      <ul class="how">
+        <li>Everyone in the family gets the <b>same 10 words</b> each day, from easy to hard.</li>
+        <li>Each word is read out, then used in a sentence. The <b>20 second</b> clock starts once it's finished talking.</li>
+        <li>Faster answers score more. Get <b>3 in a row</b> for ×1.5, <b>5 in a row</b> for ×2.</li>
+        <li>🟩 fast &nbsp;🟨 correct &nbsp;🟥 missed. Share your grid to see who wins today.</li>
+        <li>Words you miss come back in Practice until you nail them.</li>
+      </ul>
+      <div class="hint">No sound? Turn the volume up and check the silent switch.</div>
+    </div>
+
+    <div class="foot">
+      Voice: <span id="voiceName">default</span> · <button id="voiceBtn">change</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GAME ============ -->
+<section id="game" class="screen">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="x" id="quitBtn" aria-label="Quit">✕</button>
+      <div class="pill" id="gWord">1 / 10</div>
+      <div class="pill streak" id="gStreak">🔥 0</div>
+      <div class="pill" id="gScore">0</div>
+    </div>
+    <div class="timer"><div id="timerBar"></div></div>
+  </div>
+  <div class="prompt wrap">
+    <div class="speak-row">
+      <button class="main" id="sayBtn">🔊 Again</button>
+      <button id="slowBtn">🐢 Slow</button>
+      <button id="sentBtn">💬 Sentence</button>
+    </div>
+    <div class="sentence" id="sentence"></div>
+    <div class="status" id="status"></div>
+    <div class="answer" id="answer"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+  <div class="kb" id="kb"></div>
+</section>
+
+<!-- ============ RESULT ============ -->
+<section id="result" class="screen">
+  <div class="wrap" id="resultBody"></div>
+</section>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<div class="countdown" id="countdown"></div>
+
+<script>
+/* ================= WORDS =================
+   word|sentence (the sentence must contain the word).
+   Avoid words spelled differently in Australian/UK vs US English. */
+const EASY = `
+because|I stayed inside because it was raining.
+friend|My best friend lives next door.
+believe|I believe you are telling the truth.
+beautiful|The sunset was beautiful tonight.
+different|We each picked a different flavour.
+separate|Keep the eggs separate from the flour.
+weird|That was a weird dream.
+their|The kids left their bags at the door.
+there|Put the box over there.
+where|Where did you park the car?
+wear|What will you wear to the party?
+whose|Whose phone is ringing?
+quiet|Please be quiet in the library.
+quite|The test was quite easy.
+lose|Don't lose your keys again.
+loose|My shoelace is loose.
+again|Can you say that again?
+answer|Do you know the answer?
+address|Write your address on the form.
+already|I have already finished my homework.
+although|Although it was cold, we went swimming.
+argument|The brothers had an argument about the remote.
+awkward|There was an awkward silence.
+basically|It is basically a bigger version of the old one.
+busy|The shop is busy on Saturdays.
+business|Her business sells surfboards.
+calendar|Check the calendar for the date.
+caught|He caught the ball with one hand.
+certain|Are you certain the door is locked?
+library|Return the book to the library.
+february|My birthday is in February.
+wednesday|Training is on Wednesday afternoon.
+forty|She turns forty next year.
+fourth|He came fourth in the race.
+guard|The guard checked our tickets.
+guess|Guess what I got for my birthday.
+height|What is the height of that wall?
+heard|I heard a strange noise outside.
+island|We took a ferry to the island.
+knowledge|Reading builds your knowledge.
+minute|I will be ready in a minute.
+naughty|The puppy was naughty and chewed my shoe.
+ocean|We swam in the ocean.
+often|I often walk to school.
+people|Lots of people came to the game.
+probably|It will probably rain tomorrow.
+promise|I promise to be home by six.
+question|Can I ask a question?
+really|That was really fun.
+receive|You will receive a reply soon.
+remember|Remember to feed the dog.
+science|We did an experiment in science.
+sentence|Write a full sentence.
+since|I have known him since kindergarten.
+special|Today is a special day.
+straight|Draw a straight line.
+strength|Lifting weights builds strength.
+surprise|We threw him a surprise party.
+though|It was sunny, though a bit windy.
+thought|I thought you were joking.
+through|We walked through the park.
+tomorrow|See you tomorrow.
+truly|I am truly sorry.
+village|They live in a small village.
+weight|The weight of the bag was ten kilos.
+whether|I don't know whether to laugh or cry.
+weather|The weather is great today.
+women|The women's team won the final.
+written|The letter was written in pencil.
+young|He is too young to drive.
+piece|Can I have a piece of cake?
+peace|The treaty brought peace.
+breathe|Breathe in slowly.
+breath|Take a deep breath.
+choose|Choose a card.
+chose|She chose the red one.
+clothes|Fold your clothes.
+coming|Are you coming to the beach?
+eighth|This is his eighth birthday.
+enough|Have we got enough chairs?
+exercise|Exercise is good for you.
+experience|It was an amazing experience.
+famous|She wants to be famous.
+foreign|He speaks a foreign language.
+government|The government passed a new law.
+grammar|Check your grammar before you hand it in.
+happened|What happened at school today?
+interrupt|Please don't interrupt me.
+material|The jacket is made of a soft material.
+mischief|The twins are always up to mischief.
+natural|It is a natural reaction.
+opposite|Hot is the opposite of cold.
+particular|Do you want a particular seat?
+perhaps|Perhaps we can go tomorrow.
+popular|That song is really popular.
+position|What position do you play?
+potatoes|We had roast potatoes for dinner.
+pressure|The tyres need more pressure.
+regular|He is a regular at the cafe.
+reign|The king's reign lasted forty years.
+shoulder|I hurt my shoulder.
+vegetable|Carrot is my favourite vegetable.
+ninety|My grandpa is ninety.
+`;
+const MEDIUM = `
+accommodate|The hotel can accommodate fifty guests.
+accidentally|I accidentally deleted the photo.
+achieve|You can achieve anything with practice.
+acquire|The club wants to acquire a new player.
+across|We swam across the river.
+aggressive|The dog was aggressive toward strangers.
+apparent|It was apparent that he was tired.
+appearance|She changed her appearance for the play.
+beginning|The beginning of the movie was slow.
+bizarre|What a bizarre thing to say.
+category|Pick a category.
+cemetery|The old cemetery is on the hill.
+changeable|The weather is very changeable in spring.
+colleague|Mum had lunch with a colleague.
+committee|The committee voted yes.
+competition|He won the competition.
+completely|I completely forgot.
+conscience|My conscience told me to own up.
+conscious|He was conscious after the fall.
+convenient|Is Tuesday convenient for you?
+curiosity|Curiosity killed the cat.
+definitely|I will definitely be there.
+desperate|They were desperate for water.
+develop|Photos used to take days to develop.
+disappear|Watch the coin disappear.
+disappoint|I don't want to disappoint the coach.
+discipline|It takes discipline to train every day.
+embarrass|Please don't embarrass me in front of my friends.
+environment|We must protect the environment.
+equipment|Pack your sports equipment.
+exaggerate|Don't exaggerate, it wasn't that big.
+excellent|That was an excellent goal.
+existence|Do you believe in the existence of aliens?
+familiar|Your face looks familiar.
+fascinate|Sharks fascinate me.
+finally|We finally made it home.
+guarantee|The phone comes with a guarantee.
+harass|Don't harass the cat.
+humorous|He gave a humorous speech.
+immediately|Come here immediately.
+incredible|The view was incredible.
+independent|She is very independent.
+interesting|That is an interesting idea.
+irrelevant|That detail is irrelevant.
+jealous|He was jealous of his brother's new bike.
+knowledgeable|Our guide was very knowledgeable.
+leisure|What do you do in your leisure time?
+lightning|Lightning flashed across the sky.
+maintenance|The pool is closed for maintenance.
+miniature|He collects miniature cars.
+necessary|Is it necessary to bring a towel?
+noticeable|The scratch is barely noticeable.
+occasion|Wear something nice for the occasion.
+occasionally|We occasionally eat out.
+occurred|The accident occurred at noon.
+opportunity|This is a great opportunity.
+parallel|The two roads run parallel.
+parliament|Parliament sits in the capital.
+persuade|Try to persuade your parents.
+physical|Rugby is a very physical sport.
+possession|The thief had the wallet in his possession.
+privilege|It is a privilege to captain the team.
+pronunciation|Check the pronunciation of that word.
+psychology|She wants to study psychology.
+recommend|I recommend the pizza.
+relevant|Is that relevant to the question?
+restaurant|We booked a table at the restaurant.
+rhyme|Cat and hat rhyme.
+rhythm|Clap along to the rhythm.
+schedule|Check the bus schedule.
+secretary|The secretary answered the phone.
+sincerely|I sincerely hope you feel better.
+souvenir|I bought a souvenir from Japan.
+successful|The launch was successful.
+sufficient|We have sufficient food for the trip.
+temperature|The temperature dropped overnight.
+thorough|Give your room a thorough clean.
+tongue|Don't stick your tongue out.
+tragedy|The fire was a tragedy.
+twelfth|Today is the twelfth of the month.
+unnecessary|That noise is unnecessary.
+vacuum|Vacuum the carpet.
+vehicle|Park the vehicle in the garage.
+vicious|The storm was vicious.
+yacht|They sailed the yacht around the bay.
+accept|I accept your apology.
+except|Everyone came except Tom.
+affect|Lack of sleep can affect your mood.
+effect|The medicine had a quick effect.
+advice|Can you give me some advice?
+stationary|The car was stationary at the lights.
+stationery|Pens and paper are kept in the stationery cupboard.
+principal|The principal spoke at assembly.
+principle|It is a matter of principle.
+compliment|She gave me a nice compliment.
+complement|The sauce will complement the fish.
+desert|Camels live in the desert.
+dessert|Ice cream is my favourite dessert.
+`;
+const HARD = `
+acquaintance|He is just an acquaintance from school.
+acknowledge|Please acknowledge my email.
+amateur|He is an amateur photographer.
+anonymous|The donation was anonymous.
+apparently|Apparently the show was cancelled.
+bureaucracy|The bureaucracy slowed everything down.
+camouflage|The lizard uses camouflage to hide.
+catastrophe|The flood was a catastrophe.
+chauffeur|A chauffeur drove them to the wedding.
+connoisseur|He is a coffee connoisseur.
+conscientious|She is a conscientious student.
+consensus|The group reached a consensus.
+correspondence|Keep a copy of all correspondence.
+deceive|Don't try to deceive me.
+dilemma|I am in a real dilemma.
+entrepreneur|The young entrepreneur started an app company.
+fluorescent|He wore a fluorescent vest.
+foreseeable|No changes are planned for the foreseeable future.
+gauge|The fuel gauge says empty.
+hierarchy|There is a strict hierarchy in the army.
+hygiene|Good hygiene stops germs spreading.
+hypocrite|Don't be a hypocrite.
+indispensable|She is indispensable to the team.
+liaison|She is the liaison between the two teams.
+lieutenant|The lieutenant gave the order.
+mischievous|The mischievous kitten knocked over the vase.
+misspell|It is easy to misspell this word.
+mnemonic|A mnemonic helps you remember facts.
+necessarily|That is not necessarily true.
+negotiate|We had to negotiate a better price.
+nuisance|The flies are a nuisance.
+occurrence|Snow is a rare occurrence here.
+onomatopoeia|Buzz and hiss are examples of onomatopoeia.
+pharaoh|The pharaoh was buried in a pyramid.
+perseverance|Perseverance pays off in the end.
+playwright|The playwright wrote a new comedy.
+possess|Do you possess a passport?
+precede|A short film will precede the main movie.
+proceed|Please proceed to gate twelve.
+publicly|He said sorry publicly.
+questionnaire|Fill in the questionnaire.
+receipt|Keep the receipt in case it breaks.
+rehearsal|The dress rehearsal is on Friday.
+reminiscent|The smell is reminiscent of my grandma's kitchen.
+silhouette|We saw his silhouette against the window.
+sovereign|Australia is a sovereign nation.
+supersede|The new rules supersede the old ones.
+surveillance|The bank is under video surveillance.
+susceptible|Young children are susceptible to colds.
+threshold|He paused at the threshold of the door.
+unanimous|The vote was unanimous.
+withhold|Don't withhold information.
+accommodation|We need accommodation for three nights.
+embarrassment|His face went red with embarrassment.
+exhilarating|The ride was exhilarating.
+fiery|She has a fiery temper.
+handkerchief|He wiped his nose with a handkerchief.
+harassment|Online harassment is never okay.
+inadvertently|I inadvertently sent the message to everyone.
+irresistible|The smell of the cake was irresistible.
+millionaire|He became a millionaire overnight.
+miscellaneous|The drawer is full of miscellaneous junk.
+pastime|Fishing is his favourite pastime.
+pneumonia|She was in hospital with pneumonia.
+prejudice|We must fight prejudice.
+pseudonym|The author wrote under a pseudonym.
+rhinoceros|The rhinoceros has very thick skin.
+symmetry|The butterfly's wings show perfect symmetry.
+tyranny|The people rose up against tyranny.
+vengeance|He swore vengeance on his enemies.
+wholly|I am not wholly convinced.
+xylophone|She played a tune on the xylophone.
+dumbbell|He lifted a heavy dumbbell.
+broccoli|Eat your broccoli.
+cappuccino|Dad ordered a cappuccino.
+spaghetti|We had spaghetti for dinner.
+millennium|The year two thousand began a new millennium.
+conscientiously|He worked conscientiously all term.
+bourgeois|They mocked his bourgeois taste.
+`;
+const parse = s => s.trim().split('\n').map(l => { const [w, s2] = l.split('|'); return { w: w.trim().toLowerCase(), s: s2.trim(), tier: 0 }; });
+const TIERS = [parse(EASY), parse(MEDIUM), parse(HARD)];
+TIERS.forEach((t, i) => t.forEach(x => x.tier = i));
+const ALL = TIERS.flat();
+const BY_WORD = Object.fromEntries(ALL.map(x => [x.w, x]));
+
+/* ================= CONFIG ================= */
+const TIME_LIMIT = 20;               // seconds per word, once the reading finishes
+const DAILY_MIX = [3, 4, 3];         // easy, medium, hard
+const EPOCH = Date.UTC(2026, 11, 14); // Speed Speller #1
+const SITE = 'https://abcoathup.github.io/speed-speller/';
+
+/* ================= STORAGE ================= */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ss.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ss.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let history = store.get('history', {});   // { 'YYYY-MM-DD': {n, score, correct, grid, best, missed:[]} }
+let review = store.get('review', {});     // { word: level }
+
+/* ================= DATES / DAILY WORDS ================= */
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayKey = () => keyOf(new Date());
+const dayNum = key => { const [y, m, d] = key.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - EPOCH) / 864e5) + 1; };
+
+function rng(seed) { // mulberry32
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function shuffled(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const ORDER = TIERS.map((t, i) => shuffled(t, rng(20261214 + i * 7919)));
+function dailyWords(n) {
+  const out = [];
+  ORDER.forEach((pool, i) => {
+    const k = DAILY_MIX[i];
+    for (let j = 0; j < k; j++) { const idx = (((n - 1) * k + j) % pool.length + pool.length) % pool.length; out.push(pool[idx]); }
+  });
+  return out;
+}
+
+/* ================= SPEECH ================= */
+const synth = window.speechSynthesis;
+let voice = null;
+function pickVoice() {
+  if (!synth) return;
+  const vs = synth.getVoices().filter(v => /^en/i.test(v.lang));
+  const saved = store.get('voice', null);
+  voice = vs.find(v => v.name === saved)
+    || vs.find(v => /en[-_]AU/i.test(v.lang) && v.localService)
+    || vs.find(v => /en[-_]GB/i.test(v.lang) && v.localService)
+    || vs.find(v => /en[-_](AU|GB)/i.test(v.lang))
+    || vs.find(v => v.default) || vs[0] || null;
+  document.getElementById('voiceName').textContent = voice ? `${voice.name} (${voice.lang})` : 'default';
+}
+if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
+
+let speakToken = 0;
+function speak(parts, rate = 0.95, onDone) {
+  const token = ++speakToken;
+  let finished = false;
+  const done = () => { if (finished || token !== speakToken) return; finished = true; onDone && onDone(); };
+  if (!synth) { setTimeout(done, 300); return; }
+  synth.cancel();
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-AU';
+    u.rate = rate;
+    if (i === parts.length - 1) { u.onend = done; u.onerror = done; }
+    synth.speak(u);
+  });
+  // Safety net: iOS sometimes never fires onend.
+  const est = 900 + parts.join(' ').length * 75 / rate;
+  setTimeout(done, est + 1500);
+}
+
+/* ================= UI HELPERS ================= */
+const $ = id => document.getElementById(id);
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function blanked(item) {
+  const re = new RegExp(`\\b${item.w}\\b`, 'i');
+  return esc(item.s).replace(re, '<u>&nbsp;</u>');
+}
+const fmt = n => n.toLocaleString('en-AU');
+function openModal(html) { $('modal').innerHTML = html; $('modalBg').classList.add('on'); }
+function closeModal() { $('modalBg').classList.remove('on'); }
+$('modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg' || e.target.closest('[data-close]')) closeModal(); });
+
+/* ================= GAME ================= */
+let G = null; // current round
+
+function mult(streak) { return streak >= 5 ? 2 : streak >= 3 ? 1.5 : 1; }
+function tile(r) { return r.ok ? (r.t <= TIME_LIMIT / 2 ? '🟩' : '🟨') : '🟥'; }
+
+function startDaily() {
+  const key = todayKey();
+  if (history[key]) { renderHome(); return; }
+  const n = dayNum(key);
+  let prog = store.get('inprog', null);
+  if (!prog || prog.key !== key) prog = { key, idx: 0, results: [], score: 0, streak: 0, best: 0 };
+  store.set('inprog', prog);
+  G = { mode: 'daily', key, n, words: dailyWords(n), ...prog };
+  beginRound(prog.idx > 0);
+}
+
+function startPractice() {
+  const r = Math.random;
+  const due = shuffled(Object.keys(review).filter(w => BY_WORD[w]), r).slice(0, 6).map(w => BY_WORD[w]);
+  const used = new Set(due.map(x => x.w));
+  const rest = shuffled(ALL.filter(x => !used.has(x.w)), r).slice(0, 10 - due.length);
+  const words = shuffled(due.concat(rest), r).sort((a, b) => a.tier - b.tier);
+  G = { mode: 'practice', words, idx: 0, results: [], score: 0, streak: 0, best: 0 };
+  beginRound(false);
+}
+
+function beginRound(resuming) {
+  show('game');
+  buildKeyboard();
+  const cd = $('countdown');
+  if (resuming) { nextWord(); return; }
+  // Unlock speech on iOS inside the tap gesture.
+  if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
+  let c = 3; cd.textContent = c; cd.classList.add('on');
+  const iv = setInterval(() => {
+    c--;
+    if (c === 0) { clearInterval(iv); cd.classList.remove('on'); nextWord(); }
+    else cd.textContent = c;
+  }, 650);
+}
+
+let typed = '', timerRAF = 0, timerStart = 0, accepting = false, timerRunning = false;
+
+function updateTop() {
+  $('gWord').textContent = `${Math.min(G.results.length + (accepting ? 1 : 0), G.words.length)} / ${G.words.length}`;
+  $('gStreak').textContent = `🔥 ${G.streak}${mult(G.streak) > 1 ? ' ×' + mult(G.streak) : ''}`;
+  $('gScore').textContent = fmt(G.score);
+}
+
+function nextWord() {
+  if (G.idx >= G.words.length) { finish(); return; }
+  const item = G.words[G.idx];
+  typed = ''; renderAnswer();
+  $('feedback').innerHTML = '';
+  $('sentence').innerHTML = blanked(item);
+  $('status').textContent = '👂 Listen…';
+  accepting = true; timerRunning = false;
+  updateTop();
+  resetTimerBar();
+  $('kb').classList.remove('off');
+  speak([item.w, item.s, item.w], 0.95, () => { if (G && G.words[G.idx] === item && accepting && !timerRunning) startTimer(); });
+}
+
+function resetTimerBar() { cancelAnimationFrame(timerRAF); const b = $('timerBar'); b.style.width = '100%'; b.style.background = 'var(--good)'; }
+function startTimer() {
+  timerRunning = true; timerStart = performance.now();
+  $('status').textContent = '⏱️ Go!';
+  const tick = () => {
+    const el = (performance.now() - timerStart) / 1000;
+    const left = Math.max(0, TIME_LIMIT - el);
+    const b = $('timerBar');
+    b.style.width = (left / TIME_LIMIT * 100) + '%';
+    b.style.background = left > TIME_LIMIT / 2 ? 'var(--good)' : left > 5 ? 'var(--warn)' : 'var(--bad)';
+    if (left <= 0) { submit(true); return; }
+    timerRAF = requestAnimationFrame(tick);
+  };
+  timerRAF = requestAnimationFrame(tick);
+}
+function elapsed() { return timerRunning ? (performance.now() - timerStart) / 1000 : 0; }
+
+function renderAnswer() { $('answer').innerHTML = esc(typed) + '<span class="caret"></span>'; }
+
+function press(k) {
+  if (!accepting) { if (k === 'enter') { const nb = document.querySelector('.next-btn'); if (nb) nb.click(); } return; }
+  if (k === 'back') typed = typed.slice(0, -1);
+  else if (k === 'enter') { if (typed) submit(false); else { $('answer').classList.remove('shake'); void $('answer').offsetWidth; $('answer').classList.add('shake'); } return; }
+  else if (typed.length < 24) typed += k;
+  renderAnswer();
+}
+
+function diffHtml(correct, attempt) {
+  // Simple alignment via LCS so the wrong/missing letters stand out.
+  const a = correct, b = attempt, n = a.length, m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  let i = 0, j = 0, out = '';
+  while (i < n) {
+    if (j < m && a[i] === b[j]) { out += a[i]; i++; j++; }
+    else if (j < m && dp[i][j + 1] >= dp[i + 1][j]) { j++; }
+    else { out += `<span class="miss">${a[i]}</span>`; i++; }
+  }
+  return out;
+}
+
+function submit(timedOut) {
+  if (!accepting) return;
+  accepting = false;
+  cancelAnimationFrame(timerRAF);
+  const item = G.words[G.idx];
+  const t = Math.min(TIME_LIMIT, elapsed());
+  const ok = !timedOut && typed.trim().toLowerCase() === item.w;
+  let pts = 0;
+  if (ok) {
+    G.streak++; G.best = Math.max(G.best, G.streak);
+    const base = 50 + Math.round(50 * (TIME_LIMIT - t) / TIME_LIMIT);
+    pts = Math.round(base * mult(G.streak));
+    G.score += pts;
+    if (review[item.w]) { review[item.w]--; if (review[item.w] <= 0) delete review[item.w]; }
+  } else {
+    G.streak = 0;
+    review[item.w] = 2;
+  }
+  store.set('review', review);
+  const r = { w: item.w, ok, t: Math.round(t * 10) / 10, pts, typed: timedOut ? '' : typed };
+  G.results.push(r);
+  G.idx++;
+  if (G.mode === 'daily') store.set('inprog', { key: G.key, idx: G.idx, results: G.results, score: G.score, streak: G.streak, best: G.best });
+  updateTop();
+  $('kb').classList.add('off');
+  $('status').textContent = '';
+  const fb = $('feedback');
+  if (ok) {
+    const m = mult(G.streak);
+    fb.innerHTML = `<div class="fb-good pop">${tile(r)} +${pts}${m > 1 ? ` <small>(×${m})</small>` : ''}</div>`;
+    $('gScore').classList.remove('pop'); void $('gScore').offsetWidth; $('gScore').classList.add('pop');
+    setTimeout(() => { if (G && !accepting) nextWord(); }, 900);
+  } else {
+    fb.innerHTML = `<div class="fb-bad">${timedOut ? '⏰ Out of time' : '✗ Not quite'}</div>
+      <div class="fb-word">${diffHtml(item.w, typed)}</div>
+      ${typed && !timedOut ? `<div class="fb-you">you typed: ${esc(typed)}</div>` : ''}
+      <button class="next-btn">Next ›</button>`;
+    $('answer').classList.remove('shake'); void $('answer').offsetWidth; $('answer').classList.add('shake');
+    fb.querySelector('.next-btn').onclick = () => nextWord();
+    speak([item.w], 0.85);
+  }
+}
+
+function finish() {
+  cancelAnimationFrame(timerRAF);
+  if (synth) synth.cancel();
+  const correct = G.results.filter(r => r.ok).length;
+  const grid = G.results.map(tile).join('');
+  const missed = G.results.filter(r => !r.ok).map(r => r.w);
+  if (G.mode === 'daily') {
+    history[G.key] = { n: G.n, score: G.score, correct, grid, best: G.best, missed };
+    store.set('history', history);
+    store.set('inprog', null);
+  }
+  renderResult(G, correct, grid, missed);
+  G = null;
+}
+
+function renderResult(g, correct, grid, missed) {
+  const daily = g.mode === 'daily';
+  const msg = correct === 10 ? 'Perfect! 🏆' : correct >= 8 ? 'Great spelling! 🔥' : correct >= 5 ? 'Nice work 👍' : 'Keep practising 💪';
+  $('resultBody').innerHTML = `
+    <div class="res-head">
+      <div class="lbl">${daily ? `Speed Speller #${g.n}` : 'Practice round'}</div>
+      <div style="font-size:1.3rem;font-weight:800;margin:6px 0 10px">${msg}</div>
+      <div class="big">${fmt(g.score)}</div>
+      <div class="lbl">points</div>
+      <div class="res-meta"><span>✅ ${correct}/10</span><span>🔥 best ${g.best}</span></div>
+    </div>
+    <div class="card">
+      <div class="grid-emoji">${gridRows(grid)}</div>
+      ${daily ? `<button class="big-btn" id="shareBtn">📤 Share score</button>` : ''}
+    </div>
+    <div class="card">
+      <b>Your words</b>
+      <ul class="wordlist">${g.results.map(r => `
+        <li><span>${tile(r)} <span class="w">${r.w}</span>${!r.ok && r.typed ? ` <span class="t">(${esc(r.typed)})</span>` : ''}</span>
+        <span><span class="t">${r.ok ? '+' + r.pts : ''}</span> <button data-say="${r.w}">🔊</button></span></li>`).join('')}
+      </ul>
+    </div>
+    ${missed.length ? `<button class="big-btn alt" id="practiceAgain">🎯 Practice missed words</button>` : ''}
+    <button class="big-btn alt" id="homeBtn">🏠 Home &amp; calendar</button>
+    <div style="height:20px"></div>`;
+  show('result');
+  $('result').scrollTop = 0;
+  if (daily) $('shareBtn').onclick = () => share(g.key);
+  $('homeBtn').onclick = () => { renderHome(); show('home'); };
+  if ($('practiceAgain')) $('practiceAgain').onclick = startPractice;
+  $('resultBody').querySelectorAll('[data-say]').forEach(b => b.onclick = () => { const it = BY_WORD[b.dataset.say]; speak([it.w, it.s], 0.9); });
+}
+
+function gridRows(grid) {
+  const t = Array.from(grid);
+  return t.slice(0, 5).join('') + '<br>' + t.slice(5).join('');
+}
+
+function shareText(key) {
+  const h = history[key];
+  const t = Array.from(h.grid);
+  return `⚡ Speed Speller #${h.n}\n${fmt(h.score)} pts · ${h.correct}/10 · 🔥${h.best}\n${t.slice(0, 5).join('')}\n${t.slice(5).join('')}\n${SITE}`;
+}
+async function share(key) {
+  const text = shareText(key);
+  try {
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Copied! Paste it in the family chat'); }
+  catch (e) { openModal(`<h3>Copy your score</h3><textarea style="width:100%;height:140px;font-size:1rem" readonly>${esc(text)}</textarea><button class="big-btn alt" data-close>Close</button>`); }
+}
+
+/* ================= KEYBOARD ================= */
+function buildKeyboard() {
+  const kb = $('kb');
+  if (kb.childElementCount) return;
+  const rows = ['qwertyuiop', 'asdfghjkl', '>zxcvbnm<'];
+  rows.forEach(r => {
+    const row = document.createElement('div'); row.className = 'row';
+    for (const ch of r) {
+      const b = document.createElement('button');
+      if (ch === '>') { b.textContent = 'Enter'; b.className = 'wide enter'; b.dataset.k = 'enter'; }
+      else if (ch === '<') { b.textContent = '⌫'; b.className = 'wide'; b.dataset.k = 'back'; b.style.fontSize = '1.3rem'; }
+      else { b.textContent = ch; b.dataset.k = ch; }
+      row.appendChild(b);
+    }
+    kb.appendChild(row);
+  });
+  kb.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); press(b.dataset.k); });
+}
+document.addEventListener('keydown', e => {
+  if (!$('game').classList.contains('on') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[a-z]$/i.test(e.key)) press(e.key.toLowerCase());
+  else if (e.key === 'Backspace') press('back');
+  else if (e.key === 'Enter') press('enter');
+  else return;
+  e.preventDefault();
+});
+
+$('sayBtn').onclick = () => { if (G && G.words[G.idx]) speak([G.words[G.idx].w], 0.95); };
+$('slowBtn').onclick = () => { if (G && G.words[G.idx]) speak([G.words[G.idx].w], 0.55); };
+$('sentBtn').onclick = () => { if (G && G.words[G.idx]) speak([G.words[G.idx].s], 0.95); };
+$('quitBtn').onclick = () => {
+  if (!G) return;
+  const daily = G.mode === 'daily';
+  openModal(`<h3>Leave this round?</h3><p class="hint" style="text-align:center">${daily ? 'Your progress is saved. You’ll pick up from the next word.' : 'Practice progress won’t be kept.'}</p>
+    <button class="big-btn" data-close>Keep playing</button><button class="big-btn alt" id="reallyQuit">Leave</button>`);
+  $('reallyQuit').onclick = () => {
+    closeModal(); cancelAnimationFrame(timerRAF); accepting = false; if (synth) synth.cancel();
+    // Unanswered word counts as missed for the daily, so quitting can't dodge a hard word.
+    if (daily && G.idx < G.words.length && timerRunning) submitQuitMiss();
+    G = null; renderHome(); show('home');
+  };
+};
+function submitQuitMiss() {
+  const item = G.words[G.idx];
+  G.streak = 0; review[item.w] = 2; store.set('review', review);
+  G.results.push({ w: item.w, ok: false, t: TIME_LIMIT, pts: 0, typed: '' });
+  G.idx++;
+  if (G.idx >= G.words.length) {
+    const correct = G.results.filter(r => r.ok).length;
+    history[G.key] = { n: G.n, score: G.score, correct, grid: G.results.map(tile).join(''), best: G.best, missed: G.results.filter(r => !r.ok).map(r => r.w) };
+    store.set('history', history); store.set('inprog', null);
+  } else store.set('inprog', { key: G.key, idx: G.idx, results: G.results, score: G.score, streak: G.streak, best: G.best });
+}
+
+/* ================= HOME ================= */
+let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+
+function renderHome() {
+  const key = todayKey(), n = dayNum(key), h = history[key];
+  const prog = store.get('inprog', null);
+  const tc = $('todayCard');
+  if (h) {
+    tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>Done ✅</span></div>
+      <div class="score-line"><b>${fmt(h.score)}</b> pts · ${h.correct}/10 · 🔥${h.best}</div>
+      <div class="grid-emoji">${gridRows(h.grid)}</div>
+      <button class="big-btn" id="shareToday">📤 Share score</button>
+      <div class="hint" style="text-align:center">New words at midnight.</div>`;
+    $('shareToday').onclick = () => share(key);
+  } else {
+    const resume = prog && prog.key === key && prog.idx > 0;
+    tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
+      <div class="hint">10 words, easy to hard. One go per day, then share your score.</div>
+      <button class="big-btn" id="playBtn">${resume ? `▶️ Resume (word ${prog.idx + 1} of 10)` : '▶️ Play today’s words'}</button>`;
+    $('playBtn').onclick = startDaily;
+  }
+  renderStats(); renderCal();
+  const rc = Object.keys(review).length;
+  $('practiceHint').textContent = rc ? `${rc} word${rc > 1 ? 's' : ''} to review. They'll show up in practice until you get them right twice.` : 'Random words to warm up. Practice scores don’t go on the calendar.';
+}
+
+function renderStats() {
+  const keys = Object.keys(history).sort();
+  const played = keys.length;
+  const best = keys.reduce((m, k) => Math.max(m, history[k].score), 0);
+  const perfect = keys.filter(k => history[k].correct === 10).length;
+  // current daily streak: consecutive days ending today (or yesterday if today not played yet)
+  let streak = 0; const d = new Date();
+  if (!history[keyOf(d)]) d.setDate(d.getDate() - 1);
+  while (history[keyOf(d)]) { streak++; d.setDate(d.getDate() - 1); }
+  $('stats').innerHTML = `<div><b>${played}</b><span>Played</span></div><div><b>${streak}</b><span>Day streak</span></div>
+    <div><b>${fmt(best)}</b><span>Best score</span></div><div><b>${perfect}</b><span>Perfect days</span></div>`;
+}
+
+function renderCal() {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  $('calTitle').textContent = calMonth.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+  const first = (new Date(y, m, 1).getDay() + 6) % 7; // Monday first
+  const days = new Date(y, m + 1, 0).getDate();
+  const tk = todayKey();
+  let html = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < first; i++) html += '<div class="day blank"></div>';
+  for (let d = 1; d <= days; d++) {
+    const k = `${y}-${pad(m + 1)}-${pad(d)}`, h = history[k];
+    const lvl = h ? (h.correct === 10 ? 'l4' : h.correct >= 8 ? 'l3' : h.correct >= 5 ? 'l2' : 'l1') : '';
+    html += `<div class="day ${lvl} ${h ? 'has' : ''} ${k === tk ? 'today' : ''}" data-k="${k}"><span class="n">${d}</span>${h ? `<span class="s">${h.score >= 10000 ? Math.round(h.score / 1000) + 'k' : h.score}</span>` : ''}</div>`;
+  }
+  $('cal').innerHTML = html;
+  const now = new Date();
+  $('calNext').style.visibility = (y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth())) ? 'hidden' : 'visible';
+}
+$('calPrev').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCal(); };
+$('calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCal(); };
+$('cal').addEventListener('click', e => {
+  const c = e.target.closest('.day.has'); if (!c) return;
+  const k = c.dataset.k, h = history[k];
+  const date = new Date(k + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+  openModal(`<h3>#${h.n} · ${date}</h3>
+    <div class="score-line"><b>${fmt(h.score)}</b> pts · ${h.correct}/10 · 🔥${h.best}</div>
+    <div class="grid-emoji">${gridRows(h.grid)}</div>
+    ${h.missed && h.missed.length ? `<div class="hint" style="text-align:center">Missed: <b style="color:var(--ink)">${h.missed.join(', ')}</b></div>` : ''}
+    <button class="big-btn" id="shareDay">📤 Share</button><button class="big-btn alt" data-close>Close</button>`);
+  $('shareDay').onclick = () => share(k);
+});
+
+$('practiceBtn').onclick = startPractice;
+$('voiceBtn').onclick = () => {
+  if (!synth) { toast('Speech isn’t available in this browser'); return; }
+  const vs = synth.getVoices().filter(v => /^en/i.test(v.lang));
+  if (!vs.length) { toast('No voices found yet'); return; }
+  openModal(`<h3>Choose a voice</h3><ul class="wordlist">${vs.map((v, i) => `<li><span><span class="w" style="font-size:0.95rem">${esc(v.name)}</span> <span class="t">${v.lang}</span></span><span><button data-try="${i}">🔊</button> <button data-use="${i}">Use</button></span></li>`).join('')}</ul><button class="big-btn alt" data-close>Done</button>`);
+  $('modal').querySelectorAll('[data-try]').forEach(b => b.onclick = () => { const old = voice; voice = vs[b.dataset.try]; speak(['necessary'], 0.95); voice = old; });
+  $('modal').querySelectorAll('[data-use]').forEach(b => b.onclick = () => { voice = vs[b.dataset.use]; store.set('voice', voice.name); $('voiceName').textContent = `${voice.name} (${voice.lang})`; toast('Voice saved'); });
+};
+
+// Refresh at midnight / when returning to the app
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('home').classList.contains('on')) renderHome(); });
+renderHome();
+</script>
+</body>
+</html>
