@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Speed Speller">
 <title>Speed Speller</title>
-<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a 20 second timer runs out. Streak multipliers, a Wordle-style shareable emoji score grid, and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
+<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a 20 second timer runs out. Score is how many you get right, with a Wordle-style shareable emoji score grid, and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <style>
   :root {
@@ -98,7 +98,6 @@
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .topbar .x { background: var(--card); width: 40px; height: 40px; border-radius: 12px; font-size: 1.1rem; }
   .pill { background: var(--card); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
-  .pill.streak { color: var(--warn); }
   .timer { height: 10px; border-radius: 6px; background: var(--card); overflow: hidden; margin-top: 10px; }
   .timer div { height: 100%; width: 100%; background: var(--good); border-radius: 6px; transition: background 0.3s; }
   .prompt { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; text-align: center; }
@@ -204,9 +203,8 @@
       <b>How to play</b>
       <ul class="how">
         <li>Everyone in the family gets the <b>same 10 words</b> each day: Year 10 level, then senior, then a few real stingers.</li>
-        <li>Each word is read out, then used in a sentence. The <b>20 second</b> clock starts once it's finished talking.</li>
-        <li>Faster answers score more. Get <b>3 in a row</b> for ×1.5, <b>5 in a row</b> for ×2.</li>
-        <li>🟩 fast &nbsp;🟨 correct &nbsp;🟥 missed. Share your grid to see who wins today.</li>
+        <li>Each word is read out, then used in a sentence. You get <b>20 seconds</b> once it's finished talking. Run out of time and it's wrong.</li>
+        <li>Your score is how many you get right. 🟩 right &nbsp;🟥 wrong. Share your grid to see who wins today.</li>
         <li>Words you miss come back in Practice until you nail them.</li>
       </ul>
       <div class="hint">No sound? Turn the volume up and check the silent switch.</div>
@@ -224,8 +222,7 @@
     <div class="topbar">
       <button class="x" id="quitBtn" aria-label="Quit">✕</button>
       <div class="pill" id="gWord">1 / 10</div>
-      <div class="pill streak" id="gStreak">🔥 0</div>
-      <div class="pill" id="gScore">0</div>
+      <div class="pill" id="gScore">✅ 0</div>
     </div>
     <div class="timer"><div id="timerBar"></div></div>
   </div>
@@ -553,7 +550,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('ss.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('ss.' + k, JSON.stringify(v)); } catch (e) {} }
 };
-let history = store.get('history', {});   // { 'YYYY-MM-DD': {n, score, correct, grid, best, missed:[]} }
+let history = store.get('history', {});   // { 'YYYY-MM-DD': {n, correct, grid, missed:[]} }
 let review = store.get('review', {});     // { word: level }
 
 /* ================= DATES / DAILY WORDS ================= */
@@ -630,15 +627,15 @@ $('modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg' || e
 /* ================= GAME ================= */
 let G = null; // current round
 
-function mult(streak) { return streak >= 5 ? 2 : streak >= 3 ? 1.5 : 1; }
-function tile(r) { return r.ok ? (r.t <= TIME_LIMIT / 2 ? '🟩' : '🟨') : '🟥'; }
+function tile(r) { return r.ok ? '🟩' : '🟥'; }
+const nRight = g => g.results.filter(r => r.ok).length;
 
 function startDaily() {
   const key = todayKey();
   if (history[key]) { renderHome(); return; }
   const n = dayNum(key);
   let prog = store.get('inprog', null);
-  if (!prog || prog.key !== key) prog = { key, idx: 0, results: [], score: 0, streak: 0, best: 0 };
+  if (!prog || prog.key !== key) prog = { key, idx: 0, results: [] };
   store.set('inprog', prog);
   G = { mode: 'daily', key, n, words: dailyWords(n), ...prog };
   beginRound(prog.idx > 0);
@@ -650,7 +647,7 @@ function startPractice() {
   const used = new Set(due.map(x => x.w));
   const rest = shuffled(ALL.filter(x => !used.has(x.w)), r).slice(0, 10 - due.length);
   const words = shuffled(due.concat(rest), r).sort((a, b) => a.tier - b.tier);
-  G = { mode: 'practice', words, idx: 0, results: [], score: 0, streak: 0, best: 0 };
+  G = { mode: 'practice', words, idx: 0, results: [] };
   beginRound(false);
 }
 
@@ -673,8 +670,7 @@ let typed = '', timerRAF = 0, timerStart = 0, accepting = false, timerRunning = 
 
 function updateTop() {
   $('gWord').textContent = `${Math.min(G.results.length + (accepting ? 1 : 0), G.words.length)} / ${G.words.length}`;
-  $('gStreak').textContent = `🔥 ${G.streak}${mult(G.streak) > 1 ? ' ×' + mult(G.streak) : ''}`;
-  $('gScore').textContent = fmt(G.score);
+  $('gScore').textContent = `✅ ${nRight(G)}`;
 }
 
 function nextWord() {
@@ -739,29 +735,22 @@ function submit(timedOut) {
   const item = G.words[G.idx];
   const t = Math.min(TIME_LIMIT, elapsed());
   const ok = !timedOut && typed.trim().toLowerCase() === item.w;
-  let pts = 0;
   if (ok) {
-    G.streak++; G.best = Math.max(G.best, G.streak);
-    const base = 50 + Math.round(50 * (TIME_LIMIT - t) / TIME_LIMIT);
-    pts = Math.round(base * mult(G.streak));
-    G.score += pts;
     if (review[item.w]) { review[item.w]--; if (review[item.w] <= 0) delete review[item.w]; }
   } else {
-    G.streak = 0;
     review[item.w] = 2;
   }
   store.set('review', review);
-  const r = { w: item.w, ok, t: Math.round(t * 10) / 10, pts, typed: timedOut ? '' : typed };
+  const r = { w: item.w, ok, t: Math.round(t * 10) / 10, typed: timedOut ? '' : typed };
   G.results.push(r);
   G.idx++;
-  if (G.mode === 'daily') store.set('inprog', { key: G.key, idx: G.idx, results: G.results, score: G.score, streak: G.streak, best: G.best });
+  if (G.mode === 'daily') store.set('inprog', { key: G.key, idx: G.idx, results: G.results });
   updateTop();
   $('kb').classList.add('off');
   $('status').textContent = '';
   const fb = $('feedback');
   if (ok) {
-    const m = mult(G.streak);
-    fb.innerHTML = `<div class="fb-good pop">${tile(r)} +${pts}${m > 1 ? ` <small>(×${m})</small>` : ''}</div>`;
+    fb.innerHTML = `<div class="fb-good pop">✓ Correct!</div>`;
     $('gScore').classList.remove('pop'); void $('gScore').offsetWidth; $('gScore').classList.add('pop');
     setTimeout(() => { if (G && !accepting) nextWord(); }, 900);
   } else {
@@ -782,7 +771,7 @@ function finish() {
   const grid = G.results.map(tile).join('');
   const missed = G.results.filter(r => !r.ok).map(r => r.w);
   if (G.mode === 'daily') {
-    history[G.key] = { n: G.n, score: G.score, correct, grid, best: G.best, missed };
+    history[G.key] = { n: G.n, correct, grid, missed };
     store.set('history', history);
     store.set('inprog', null);
   }
@@ -797,9 +786,8 @@ function renderResult(g, correct, grid, missed) {
     <div class="res-head">
       <div class="lbl">${daily ? `Speed Speller #${g.n}` : 'Practice round'}</div>
       <div style="font-size:1.3rem;font-weight:800;margin:6px 0 10px">${msg}</div>
-      <div class="big">${fmt(g.score)}</div>
-      <div class="lbl">points</div>
-      <div class="res-meta"><span>✅ ${correct}/10</span><span>🔥 best ${g.best}</span></div>
+      <div class="big">${correct}/10</div>
+      <div class="lbl">correct</div>
     </div>
     <div class="card">
       <div class="grid-emoji">${gridRows(grid)}</div>
@@ -809,7 +797,7 @@ function renderResult(g, correct, grid, missed) {
       <b>Your words</b>
       <ul class="wordlist">${g.results.map(r => `
         <li><span>${tile(r)} <span class="w">${r.w}</span>${!r.ok && r.typed ? ` <span class="t">(${esc(r.typed)})</span>` : ''}</span>
-        <span><span class="t">${r.ok ? '+' + r.pts : ''}</span> <button data-say="${r.w}">🔊</button></span></li>`).join('')}
+        <span><button data-say="${r.w}">🔊</button></span></li>`).join('')}
       </ul>
     </div>
     ${missed.length ? `<button class="big-btn alt" id="practiceAgain">🎯 Practice missed words</button>` : ''}
@@ -831,7 +819,7 @@ function gridRows(grid) {
 function shareText(key) {
   const h = history[key];
   const t = Array.from(h.grid);
-  return `⚡ Speed Speller #${h.n}\n${fmt(h.score)} pts · ${h.correct}/10 · 🔥${h.best}\n${t.slice(0, 5).join('')}\n${t.slice(5).join('')}\n${SITE}`;
+  return `⚡ Speed Speller #${h.n}\n${h.correct}/10\n${t.slice(0, 5).join('')}\n${t.slice(5).join('')}\n${SITE}`;
 }
 async function share(key) {
   const text = shareText(key);
@@ -886,14 +874,14 @@ $('quitBtn').onclick = () => {
 };
 function submitQuitMiss() {
   const item = G.words[G.idx];
-  G.streak = 0; review[item.w] = 2; store.set('review', review);
-  G.results.push({ w: item.w, ok: false, t: TIME_LIMIT, pts: 0, typed: '' });
+  review[item.w] = 2; store.set('review', review);
+  G.results.push({ w: item.w, ok: false, t: TIME_LIMIT, typed: '' });
   G.idx++;
   if (G.idx >= G.words.length) {
     const correct = G.results.filter(r => r.ok).length;
-    history[G.key] = { n: G.n, score: G.score, correct, grid: G.results.map(tile).join(''), best: G.best, missed: G.results.filter(r => !r.ok).map(r => r.w) };
+    history[G.key] = { n: G.n, correct, grid: G.results.map(tile).join(''), missed: G.results.filter(r => !r.ok).map(r => r.w) };
     store.set('history', history); store.set('inprog', null);
-  } else store.set('inprog', { key: G.key, idx: G.idx, results: G.results, score: G.score, streak: G.streak, best: G.best });
+  } else store.set('inprog', { key: G.key, idx: G.idx, results: G.results });
 }
 
 /* ================= HOME ================= */
@@ -905,7 +893,7 @@ function renderHome() {
   const tc = $('todayCard');
   if (h) {
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>Done ✅</span></div>
-      <div class="score-line"><b>${fmt(h.score)}</b> pts · ${h.correct}/10 · 🔥${h.best}</div>
+      <div class="score-line"><b>${h.correct}/10</b> correct</div>
       <div class="grid-emoji">${gridRows(h.grid)}</div>
       <button class="big-btn" id="shareToday">📤 Share score</button>
       <div class="hint" style="text-align:center">New words at midnight.</div>`;
@@ -925,14 +913,14 @@ function renderHome() {
 function renderStats() {
   const keys = Object.keys(history).sort();
   const played = keys.length;
-  const best = keys.reduce((m, k) => Math.max(m, history[k].score), 0);
+  const best = keys.reduce((m, k) => Math.max(m, history[k].correct), 0);
   const perfect = keys.filter(k => history[k].correct === 10).length;
   // current daily streak: consecutive days ending today (or yesterday if today not played yet)
   let streak = 0; const d = new Date();
   if (!history[keyOf(d)]) d.setDate(d.getDate() - 1);
   while (history[keyOf(d)]) { streak++; d.setDate(d.getDate() - 1); }
   $('stats').innerHTML = `<div><b>${played}</b><span>Played</span></div><div><b>${streak}</b><span>Day streak</span></div>
-    <div><b>${fmt(best)}</b><span>Best score</span></div><div><b>${perfect}</b><span>Perfect days</span></div>`;
+    <div><b>${played ? best + '/10' : '–'}</b><span>Best</span></div><div><b>${perfect}</b><span>Perfect days</span></div>`;
 }
 
 function renderCal() {
@@ -946,7 +934,7 @@ function renderCal() {
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`, h = history[k];
     const lvl = h ? (h.correct === 10 ? 'l4' : h.correct >= 8 ? 'l3' : h.correct >= 5 ? 'l2' : 'l1') : '';
-    html += `<div class="day ${lvl} ${h ? 'has' : ''} ${k === tk ? 'today' : ''}" data-k="${k}"><span class="n">${d}</span>${h ? `<span class="s">${h.score >= 10000 ? Math.round(h.score / 1000) + 'k' : h.score}</span>` : ''}</div>`;
+    html += `<div class="day ${lvl} ${h ? 'has' : ''} ${k === tk ? 'today' : ''}" data-k="${k}"><span class="n">${d}</span>${h ? `<span class="s">${h.correct}/10</span>` : ''}</div>`;
   }
   $('cal').innerHTML = html;
   const now = new Date();
@@ -959,7 +947,7 @@ $('cal').addEventListener('click', e => {
   const k = c.dataset.k, h = history[k];
   const date = new Date(k + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
   openModal(`<h3>#${h.n} · ${date}</h3>
-    <div class="score-line"><b>${fmt(h.score)}</b> pts · ${h.correct}/10 · 🔥${h.best}</div>
+    <div class="score-line"><b>${h.correct}/10</b> correct</div>
     <div class="grid-emoji">${gridRows(h.grid)}</div>
     ${h.missed && h.missed.length ? `<div class="hint" style="text-align:center">Missed: <b style="color:var(--ink)">${h.missed.join(', ')}</b></div>` : ''}
     <button class="big-btn" id="shareDay">📤 Share</button><button class="big-btn alt" data-close>Close</button>`);
