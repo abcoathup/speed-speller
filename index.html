@@ -10,6 +10,16 @@
 <meta name="apple-mobile-web-app-title" content="Speed Speller">
 <title>Speed Speller</title>
 <meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a timer that gets shorter each word runs out. Words get harder and the round ends on the third miss; the score is how many you get right, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Bright white design with chunky green buttons, letter tiles and slide-up feedback panels, built for iPhone and iPad.">
+<meta name="description" content="A daily spelling game. Hear a word, spell it before the clock runs out, and share your score.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Speed Speller">
+<meta property="og:description" content="Hear it. Spell it. Beat the clock. A new set of words every day.">
+<meta property="og:url" content="https://abcoathup.github.io/speed-speller/">
+<meta property="og:image" content="https://abcoathup.github.io/speed-speller/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,7 +89,7 @@
   .today-title b { font-size: 1.3rem; font-weight: 900; }
   .today-title span { color: var(--soft); font-size: 0.9rem; }
   .hint { color: var(--soft); font-size: 0.92rem; margin-top: 8px; line-height: 1.4; font-weight: 600; }
-  .grid-emoji { font-size: 1.6rem; letter-spacing: 3px; line-height: 1.3; text-align: center; margin: 10px 0 2px; }
+  .grid-emoji { font-size: 1.6rem; letter-spacing: 2px; overflow: hidden; line-height: 1.3; text-align: center; margin: 10px 0 2px; }
   .score-line { text-align: center; font-size: 1.05rem; margin-top: 8px; color: var(--soft); }
   .score-line b { font-size: 2.4rem; font-weight: 900; color: var(--green); vertical-align: -0.1em; margin-right: 4px; }
 
@@ -911,11 +921,16 @@ function gridLines(grid) {
   for (let i = 0; i < t.length; i += 5) rows.push(t.slice(i, i + 5).join(''));
   return rows;
 }
-function gridRows(grid) { return gridLines(grid).join('<br>'); }
+// One line of tiles, shrinking to fit when the run is long.
+function gridRows(grid) {
+  const n = Array.from(grid).length;
+  const fs = Math.max(10, Math.min(26, Math.floor(280 / Math.max(n, 1) / 1.2)));
+  return `<span style="font-size:${fs}px;white-space:nowrap">${Array.from(grid).join('')}</span>`;
+}
 
 function shareText(key) {
   const h = history[key];
-  return `⚡ Speed Speller #${h.n}\n✅ ${h.correct} correct\n${gridLines(h.grid).join('\n')}\n${SITE}`;
+  return `⚡ Speed Speller #${h.n}\n✅ ${h.correct} correct\n${Array.from(h.grid).join('')}\n${SITE}`;
 }
 async function share(key) {
   const text = shareText(key);
