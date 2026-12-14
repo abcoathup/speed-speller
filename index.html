@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Speed Speller">
 <title>Speed Speller</title>
-<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a 15 second timer runs out. Five words a day, about a minute; the score is how many you get right, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
+<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a timer that gets shorter each word runs out. Five words a day, about a minute; the score is how many you get right, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <style>
   :root {
@@ -211,7 +211,7 @@
       <b>How to play</b>
       <ul class="how">
         <li>Everyone in the family gets the <b>same 5 words</b> each day: Year 10 level, then senior, then a real stinger. About a minute.</li>
-        <li>Each word is read out, then used in a sentence. You get <b>15 seconds</b> once it's finished talking. Run out of time and it's wrong.</li>
+        <li>Each word is read out, then used in a sentence. The clock starts once it's finished talking: <b>15 seconds</b> for the first word, then 13, 11, 10 and <b>9</b> for the last. Run out of time and it's wrong.</li>
         <li>Your score is how many you get right. 🟩 right &nbsp;🟥 wrong. Share your grid to see who wins today.</li>
         <li>Words you miss come back in Practice until you nail them.</li>
       </ul>
@@ -548,7 +548,8 @@ const ALL = TIERS.flat();
 const BY_WORD = Object.fromEntries(ALL.map(x => [x.w, x]));
 
 /* ================= CONFIG ================= */
-const TIME_LIMIT = 15;               // seconds per word, once the reading finishes
+const TIMES = [15, 13, 11, 10, 9];   // seconds for word 1..5, once the reading finishes
+const limitFor = i => TIMES[Math.min(i, TIMES.length - 1)];
 const DAILY_MIX = [2, 2, 1];         // Year 10, senior, challenge
 const PER_DAY = DAILY_MIX.reduce((a, b) => a + b, 0);
 const totalOf = h => Array.from(h.grid).length;
@@ -700,13 +701,14 @@ function nextWord() {
 function resetTimerBar() { cancelAnimationFrame(timerRAF); const b = $('timerBar'); b.style.width = '100%'; b.style.background = 'var(--good)'; }
 function startTimer() {
   timerRunning = true; timerStart = performance.now();
-  $('status').textContent = '⏱️ Go!';
+  $('status').textContent = `⏱️ ${limitFor(G.idx)} seconds. Go!`;
   const tick = () => {
     const el = (performance.now() - timerStart) / 1000;
-    const left = Math.max(0, TIME_LIMIT - el);
+    const L = limitFor(G.idx);
+    const left = Math.max(0, L - el);
     const b = $('timerBar');
-    b.style.width = (left / TIME_LIMIT * 100) + '%';
-    b.style.background = left > TIME_LIMIT / 2 ? 'var(--good)' : left > 5 ? 'var(--warn)' : 'var(--bad)';
+    b.style.width = (left / L * 100) + '%';
+    b.style.background = left > L / 2 ? 'var(--good)' : left > 3 ? 'var(--warn)' : 'var(--bad)';
     if (left <= 0) { submit(true); return; }
     timerRAF = requestAnimationFrame(tick);
   };
@@ -743,7 +745,7 @@ function submit(timedOut) {
   accepting = false;
   cancelAnimationFrame(timerRAF);
   const item = G.words[G.idx];
-  const t = Math.min(TIME_LIMIT, elapsed());
+  const t = Math.min(limitFor(G.idx), elapsed());
   const ok = !timedOut && typed.trim().toLowerCase() === item.w;
   if (ok) {
     if (review[item.w]) { review[item.w]--; if (review[item.w] <= 0) delete review[item.w]; }
@@ -895,7 +897,7 @@ $('quitBtn').onclick = () => {
 function submitQuitMiss() {
   const item = G.words[G.idx];
   review[item.w] = 2; store.set('review', review);
-  G.results.push({ w: item.w, ok: false, t: TIME_LIMIT, typed: '' });
+  G.results.push({ w: item.w, ok: false, t: limitFor(G.idx), typed: '' });
   G.idx++;
   if (G.idx >= G.words.length) {
     const correct = G.results.filter(r => r.ok).length;
