@@ -1,6 +1,6 @@
 # Speed Speller
 
-A daily spelling game for the family. Hear a word, spell it before the clock runs out, then share your score Wordle-style to see who won the day.
+A daily spelling game. Hear a word, spell it before the clock runs out, then share your score Wordle-style to see who won the day.
 
 Play: https://abcoathup.github.io/speed-speller/
 

@@ -248,13 +248,13 @@
     <div class="card">
       <b>Practice</b>
       <div class="hint" id="practiceHint"></div>
-      <button class="big-btn alt" id="practiceBtn">Practice 5 words</button>
+      <button class="big-btn alt" id="practiceBtn">Practise</button>
     </div>
 
     <div class="card">
       <b>How to play</b>
       <ul class="how">
-        <li>Everyone in the family gets the <b>same words</b> each day, in the same order: Year 10 level first, then senior, then real stingers.</li>
+        <li>Everyone gets the <b>same words</b> each day, in the same order: Year 10 level first, then senior, then real stingers.</li>
         <li>Each word is read out, then used in a sentence. The clock starts once it's finished talking: <b>15 seconds</b> for the first word, then one second less each word, down to <b>8</b>.</li>
         <li>You have <b>3 lives</b>. A wrong spelling or running out of time costs one. Your score is <b>how many you get right</b> before you're out. Share it to see who wins today.</li>
         <li>Words you miss come back in Practice until you nail them.</li>
@@ -701,10 +701,9 @@ function startDaily() {
 
 function startPractice() {
   const r = Math.random;
-  const due = shuffled(Object.keys(review).filter(w => BY_WORD[w]), r).slice(0, 3).map(w => BY_WORD[w]);
-  const used = new Set(due.map(x => x.w));
-  const rest = shuffled(ALL.filter(x => !used.has(x.w)), r).slice(0, PRACTICE_N - due.length);
-  const words = shuffled(due.concat(rest), r).sort((a, b) => a.tier - b.tier);
+  // Missed words if there are any (up to 10), otherwise 5 random warm-up words.
+  const due = shuffled(Object.keys(review).filter(w => BY_WORD[w]), r).slice(0, 10).map(w => BY_WORD[w]);
+  const words = (due.length ? due : shuffled(ALL, r).slice(0, PRACTICE_N)).sort((a, b) => a.tier - b.tier);
   G = { mode: 'practice', words, idx: 0, results: [] };
   beginRound(false);
 }
@@ -882,7 +881,7 @@ function renderResult(g, correct, grid, missed) {
         <span><button data-say="${r.w}">Hear</button></span></li>`).join('')}
       </ul>
     </div>
-    ${missed.length ? `<button class="big-btn alt" id="practiceAgain">Practice missed words</button>` : ''}
+    ${missed.length ? `<button class="big-btn alt" id="practiceAgain">Practise missed words</button>` : ''}
     <button class="big-btn" id="homeBtn">Continue</button>
     <div style="height:20px"></div>`;
   show('result');
@@ -909,7 +908,7 @@ async function share(key) {
   try {
     if (navigator.share) { await navigator.share({ text }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); toast('Copied! Paste it in the family chat'); }
+  try { await navigator.clipboard.writeText(text); toast('Copied! Paste it to share your score'); }
   catch (e) { openModal(`<h3>Copy your score</h3><textarea style="width:100%;height:140px;font-size:1rem" readonly>${esc(text)}</textarea><button class="big-btn alt" data-close>Close</button>`); }
 }
 
@@ -984,8 +983,12 @@ function renderHome() {
     $('playBtn').onclick = startDaily;
   }
   renderStats(); renderCal();
-  const rc = Object.keys(review).length;
-  $('practiceHint').textContent = rc ? `${rc} word${rc > 1 ? 's' : ''} to review. They'll show up in practice until you get them right twice.` : 'Random words to warm up. Practice scores don’t go on the calendar.';
+  const rc = Object.keys(review).filter(w => BY_WORD[w]).length;
+  const due = Math.min(rc, 10);
+  $('practiceHint').textContent = rc
+    ? `Words you've missed come back here until you spell each one right twice.`
+    : 'No missed words right now. Warm up with some random ones. Practice doesn’t count on the calendar.';
+  $('practiceBtn').textContent = rc ? `Practise ${due} missed word${due > 1 ? 's' : ''}` : `Practise ${PRACTICE_N} random words`;
 }
 
 function renderStats() {
