@@ -81,6 +81,7 @@
   .brand i.bolt { background: var(--yellow); box-shadow: 0 4px 0 #e5a800; margin-right: 6px; }
   .brand i.bolt svg { width: 70%; height: 70%; }
   .brand .row:last-child i { animation-delay: calc(300ms + var(--d) * 50ms); }
+  .brand.settled i { animation: none; }
   @keyframes drop { from { transform: translateY(-30px) scale(0.6); opacity: 0; } }
   .logo .sub { color: var(--soft); margin-top: 14px; font-size: 1rem; }
   .card { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 16px; margin-top: 16px; }
@@ -235,10 +236,11 @@
   .modal { background: #fff; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
   .modal h3 { margin: 0 0 4px; text-align: center; font-weight: 900; font-size: 1.25rem; }
   .toast {
-    position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translateX(-50%) translateY(-150%);
-    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 800; transition: transform 0.25s; z-index: 20;
+    position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translateX(-50%) translateY(-20px);
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 800; z-index: 20;
+    opacity: 0; visibility: hidden; pointer-events: none; transition: transform 0.25s, opacity 0.25s, visibility 0.25s;
   }
-  .toast.on { transform: translateX(-50%) translateY(0); }
+  .toast.on { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
   .countdown { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 7rem; font-weight: 900; color: var(--green); background: #fff; z-index: 5; }
   .countdown.on { display: flex; }
   .countdown span { animation: pop 0.6s; }
@@ -998,7 +1000,7 @@ function renderHome() {
   const prog = store.get('inprog', null);
   const tc = $('todayCard');
   if (h) {
-    tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>Done</span></div>
+    tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
       <div class="score-line"><b>${h.correct}</b> correct</div>
       <div class="grid-emoji">${gridRows(h.grid)}</div>
       <button class="big-btn blue" id="shareToday">Share score</button>
@@ -1077,6 +1079,7 @@ $('voiceBtn').onclick = () => {
 // Refresh at midnight / when returning to the app
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('home').classList.contains('on')) renderHome(); });
 renderHome();
+setTimeout(() => document.querySelector('.brand').classList.add('settled'), 1500); // only animate the logo on first load
 </script>
 </body>
 </html>
