@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Speed Speller">
 <title>Speed Speller</title>
-<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a timer that gets shorter each word runs out. Five words a day, about a minute; the score is how many you get right, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
+<meta name="claude:search" content="A daily spelling game: a word is read aloud and used in a sentence, and you type it on an on-screen keyboard before a timer that gets shorter each word runs out. Words get harder and the round keeps going until the first miss; the score is how many in a row, with a Wordle-style shareable emoji grid and a monthly calendar of daily scores. Dark navy design with yellow accents, built for iPhone and iPad.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <style>
   :root {
@@ -210,9 +210,9 @@
     <div class="card">
       <b>How to play</b>
       <ul class="how">
-        <li>Everyone in the family gets the <b>same 5 words</b> each day: Year 10 level, then senior, then a real stinger. About a minute.</li>
-        <li>Each word is read out, then used in a sentence. The clock starts once it's finished talking: <b>15 seconds</b> for the first word, then 13, 11, 10 and <b>9</b> for the last. Run out of time and it's wrong.</li>
-        <li>Your score is how many you get right. 🟩 right &nbsp;🟥 wrong. Share your grid to see who wins today.</li>
+        <li>Everyone in the family gets the <b>same words</b> each day, in the same order: Year 10 level first, then senior, then real stingers.</li>
+        <li>Each word is read out, then used in a sentence. The clock starts once it's finished talking: <b>15 seconds</b> for the first word, then one second less each word, down to <b>8</b>.</li>
+        <li>Keep going until you miss one or run out of time. Your score is <b>how many in a row</b>. Share it to see who wins today.</li>
         <li>Words you miss come back in Practice until you nail them.</li>
       </ul>
       <div class="hint">No sound? Turn the volume up and check the silent switch.</div>
@@ -548,11 +548,9 @@ const ALL = TIERS.flat();
 const BY_WORD = Object.fromEntries(ALL.map(x => [x.w, x]));
 
 /* ================= CONFIG ================= */
-const TIMES = [15, 13, 11, 10, 9];   // seconds for word 1..5, once the reading finishes
-const limitFor = i => TIMES[Math.min(i, TIMES.length - 1)];
-const DAILY_MIX = [2, 2, 1];         // Year 10, senior, challenge
-const PER_DAY = DAILY_MIX.reduce((a, b) => a + b, 0);
-const totalOf = h => Array.from(h.grid).length;
+// Seconds for each word once the reading finishes: 15, 14, 13 ... down to a floor of 8.
+const limitFor = i => Math.max(8, 15 - i);
+const PRACTICE_N = 5;
 const EPOCH = Date.UTC(2026, 11, 14); // Speed Speller #1
 const SITE = 'https://abcoathup.github.io/speed-speller/';
 
@@ -574,14 +572,11 @@ function rng(seed) { // mulberry32
   return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 function shuffled(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const ORDER = TIERS.map((t, i) => shuffled(t, rng(20261214 + i * 7919)));
 function dailyWords(n) {
-  const out = [];
-  ORDER.forEach((pool, i) => {
-    const k = DAILY_MIX[i];
-    for (let j = 0; j < k; j++) { const idx = (((n - 1) * k + j) % pool.length + pool.length) % pool.length; out.push(pool[idx]); }
-  });
-  return out;
+  // Endless run for day n: 3 Year 10 words, 5 senior, then challenge words, then the rest.
+  const r = rng(n * 7919 + 17);
+  const [y, sn, c] = TIERS.map(t => shuffled(t, r));
+  return [...y.slice(0, 3), ...sn.slice(0, 5), ...c, ...sn.slice(5), ...y.slice(3)];
 }
 
 /* ================= SPEECH ================= */
@@ -656,7 +651,7 @@ function startPractice() {
   const r = Math.random;
   const due = shuffled(Object.keys(review).filter(w => BY_WORD[w]), r).slice(0, 3).map(w => BY_WORD[w]);
   const used = new Set(due.map(x => x.w));
-  const rest = shuffled(ALL.filter(x => !used.has(x.w)), r).slice(0, PER_DAY - due.length);
+  const rest = shuffled(ALL.filter(x => !used.has(x.w)), r).slice(0, PRACTICE_N - due.length);
   const words = shuffled(due.concat(rest), r).sort((a, b) => a.tier - b.tier);
   G = { mode: 'practice', words, idx: 0, results: [] };
   beginRound(false);
@@ -680,7 +675,8 @@ function beginRound(resuming) {
 let typed = '', timerRAF = 0, timerStart = 0, accepting = false, timerRunning = false;
 
 function updateTop() {
-  $('gWord').textContent = `${Math.min(G.results.length + (accepting ? 1 : 0), G.words.length)} / ${G.words.length}`;
+  const num = Math.min(G.results.length + (accepting ? 1 : 0), G.words.length);
+  $('gWord').textContent = G.mode === 'daily' ? `Word ${num}` : `${num} / ${G.words.length}`;
   $('gScore').textContent = `✅ ${nRight(G)}`;
 }
 
@@ -771,7 +767,9 @@ function submit(timedOut) {
       ${typed && !timedOut ? `<div class="fb-you">you typed: ${esc(typed)}</div>` : ''}
       <button class="next-btn">Next ›</button>`;
     $('answer').classList.remove('shake'); void $('answer').offsetWidth; $('answer').classList.add('shake');
-    fb.querySelector('.next-btn').onclick = () => nextWord();
+    const nb = fb.querySelector('.next-btn');
+    if (G.mode === 'daily') { nb.textContent = 'See results ›'; nb.onclick = () => finish(); }
+    else nb.onclick = () => nextWord();
     speak([item.w], 0.85);
   }
 }
@@ -794,13 +792,15 @@ function finish() {
 function renderResult(g, correct, grid, missed) {
   const daily = g.mode === 'daily';
   const total = g.results.length;
-  const msg = correct === total ? 'Perfect! 🏆' : correct >= total - 1 ? 'Great spelling! 🔥' : correct * 2 >= total ? 'Nice work 👍' : 'Keep practising 💪';
+  const msg = daily
+    ? (correct >= 15 ? 'Spelling machine! 🏆' : correct >= 10 ? 'Unstoppable! 🔥' : correct >= 5 ? 'Nice run 👍' : 'Keep practising 💪')
+    : (correct === total ? 'Perfect! 🏆' : correct * 2 >= total ? 'Nice work 👍' : 'Keep practising 💪');
   $('resultBody').innerHTML = `
     <div class="res-head">
       <div class="lbl">${daily ? `Speed Speller #${g.n}` : 'Practice round'}</div>
       <div style="font-size:1.3rem;font-weight:800;margin:6px 0 10px">${msg}</div>
-      <div class="big">${correct}/${total}</div>
-      <div class="lbl">correct</div>
+      <div class="big">${daily ? correct : `${correct}/${total}`}</div>
+      <div class="lbl">${daily ? 'in a row' : 'correct'}</div>
     </div>
     <div class="card">
       <div class="grid-emoji">${gridRows(grid)}</div>
@@ -824,15 +824,16 @@ function renderResult(g, correct, grid, missed) {
   $('resultBody').querySelectorAll('[data-say]').forEach(b => b.onclick = () => { const it = BY_WORD[b.dataset.say]; speak([it.w, it.s], 0.9); });
 }
 
-function gridRows(grid) {
-  const t = Array.from(grid);
-  return t.length > 5 ? t.slice(0, 5).join('') + '<br>' + t.slice(5).join('') : t.join('');
+function gridLines(grid) {
+  const t = Array.from(grid), rows = [];
+  for (let i = 0; i < t.length; i += 5) rows.push(t.slice(i, i + 5).join(''));
+  return rows;
 }
+function gridRows(grid) { return gridLines(grid).join('<br>'); }
 
 function shareText(key) {
   const h = history[key];
-  const t = Array.from(h.grid);
-  return `⚡ Speed Speller #${h.n}\n${h.correct}/${t.length}\n${t.length > 5 ? t.slice(0, 5).join('') + '\n' + t.slice(5).join('') : t.join('')}\n${SITE}`;
+  return `⚡ Speed Speller #${h.n}\n🔥 ${h.correct} in a row\n${gridLines(h.grid).join('\n')}\n${SITE}`;
 }
 async function share(key) {
   const text = shareText(key);
@@ -885,7 +886,7 @@ $('sentBtn').onclick = () => { if (G && G.words[G.idx]) speak([G.words[G.idx].s]
 $('quitBtn').onclick = () => {
   if (!G) return;
   const daily = G.mode === 'daily';
-  openModal(`<h3>Leave this round?</h3><p class="hint" style="text-align:center">${daily ? 'Your progress is saved. You’ll pick up from the next word.' : 'Practice progress won’t be kept.'}</p>
+  openModal(`<h3>Leave this round?</h3><p class="hint" style="text-align:center">${daily ? 'Leaving while the clock is running counts as a miss and ends today’s run.' : 'Practice progress won’t be kept.'}</p>
     <button class="big-btn" data-close>Keep playing</button><button class="big-btn alt" id="reallyQuit">Leave</button>`);
   $('reallyQuit').onclick = () => {
     closeModal(); cancelAnimationFrame(timerRAF); accepting = false; if (synth) synth.cancel();
@@ -898,12 +899,9 @@ function submitQuitMiss() {
   const item = G.words[G.idx];
   review[item.w] = 2; store.set('review', review);
   G.results.push({ w: item.w, ok: false, t: limitFor(G.idx), typed: '' });
-  G.idx++;
-  if (G.idx >= G.words.length) {
-    const correct = G.results.filter(r => r.ok).length;
-    history[G.key] = { n: G.n, correct, grid: G.results.map(tile).join(''), missed: G.results.filter(r => !r.ok).map(r => r.w) };
-    store.set('history', history); store.set('inprog', null);
-  } else store.set('inprog', { key: G.key, idx: G.idx, results: G.results });
+  const correct = G.results.filter(r => r.ok).length;
+  history[G.key] = { n: G.n, correct, grid: G.results.map(tile).join(''), missed: [item.w] };
+  store.set('history', history); store.set('inprog', null);
 }
 
 /* ================= HOME ================= */
@@ -915,7 +913,7 @@ function renderHome() {
   const tc = $('todayCard');
   if (h) {
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>Done ✅</span></div>
-      <div class="score-line"><b>${h.correct}/${totalOf(h)}</b> correct</div>
+      <div class="score-line">🔥 <b>${h.correct}</b> in a row</div>
       <div class="grid-emoji">${gridRows(h.grid)}</div>
       <button class="big-btn" id="shareToday">📤 Share score</button>
       <div class="hint" style="text-align:center">New words at midnight.</div>`;
@@ -923,8 +921,8 @@ function renderHome() {
   } else {
     const resume = prog && prog.key === key && prog.idx > 0;
     tc.innerHTML = `<div class="today-title"><b>Today · #${n}</b><span>${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
-      <div class="hint">5 words, Year 10 level and up. About a minute, one go per day, then share your score.</div>
-      <button class="big-btn" id="playBtn">${resume ? `▶️ Resume (word ${prog.idx + 1} of ${PER_DAY})` : '▶️ Play today’s words'}</button>`;
+      <div class="hint">Spell as many as you can in a row. Words get harder and the clock gets shorter. One go per day, then share your score.</div>
+      <button class="big-btn" id="playBtn">${resume ? `▶️ Resume (word ${prog.idx + 1})` : '▶️ Play today’s words'}</button>`;
     $('playBtn').onclick = startDaily;
   }
   renderStats(); renderCal();
@@ -935,14 +933,14 @@ function renderHome() {
 function renderStats() {
   const keys = Object.keys(history).sort();
   const played = keys.length;
-  const bestK = keys.reduce((m, k) => !m || history[k].correct / totalOf(history[k]) > history[m].correct / totalOf(history[m]) ? k : m, null);
-  const perfect = keys.filter(k => history[k].correct === totalOf(history[k])).length;
+  const best = keys.reduce((m, k) => Math.max(m, history[k].correct), 0);
+  const avg = played ? Math.round(keys.reduce((a, k) => a + history[k].correct, 0) / played * 10) / 10 : 0;
   // current daily streak: consecutive days ending today (or yesterday if today not played yet)
   let streak = 0; const d = new Date();
   if (!history[keyOf(d)]) d.setDate(d.getDate() - 1);
   while (history[keyOf(d)]) { streak++; d.setDate(d.getDate() - 1); }
   $('stats').innerHTML = `<div><b>${played}</b><span>Played</span></div><div><b>${streak}</b><span>Day streak</span></div>
-    <div><b>${bestK ? history[bestK].correct + '/' + totalOf(history[bestK]) : '–'}</b><span>Best</span></div><div><b>${perfect}</b><span>Perfect days</span></div>`;
+    <div><b>${played ? best : '–'}</b><span>Best run</span></div><div><b>${played ? avg : '–'}</b><span>Average</span></div>`;
 }
 
 function renderCal() {
@@ -968,7 +966,7 @@ $('cal').addEventListener('click', e => {
   const k = c.dataset.k, h = history[k];
   const date = new Date(k + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
   openModal(`<h3>#${h.n} · ${date}</h3>
-    <div class="score-line"><b>${h.correct}/${totalOf(h)}</b> correct</div>
+    <div class="score-line">🔥 <b>${h.correct}</b> in a row</div>
     <div class="grid-emoji">${gridRows(h.grid)}</div>
     ${h.missed && h.missed.length ? `<div class="hint" style="text-align:center">Missed: <b style="color:var(--ink)">${h.missed.join(', ')}</b></div>` : ''}
     <button class="big-btn" id="shareDay">📤 Share</button><button class="big-btn alt" data-close>Close</button>`);

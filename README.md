@@ -6,11 +6,10 @@ Play: https://abcoathup.github.io/speed-speller/
 
 ## How it works
 
-- Everyone gets the same 5 words each day (2 Year 10, 2 senior, 1 challenge, about a minute; Victorian Year 10 level and above), picked from the date.
-- Each word is read aloud with the phone's built-in voice, then used in a sentence. The timer starts when it finishes talking and gets shorter each word: 15, 13, 11, 10, then 9 seconds (`TIMES` in the script).
-- Your score is how many you spell right. Running out of time counts as wrong.
-- Share text shows 🟩 right and 🟥 wrong.
-- A calendar on the home screen shows each day's score. Everything is saved on the device (no login).
-- Missed words go into Practice until they're spelled right twice.
+- Everyone gets the same words each day, in the same order (picked from the date): Year 10 level first, then senior, then challenge words. Victorian Year 10 level and above, Australian/British spelling.
+- Each word is read aloud (Australian voice, then British), then used in a sentence. The timer starts when it finishes talking: 15 seconds for the first word, one second less each word, down to 8 (`limitFor` in the script).
+- Keep going until the first miss or timeout. The score is how many in a row.
+- Share text shows the run as 🟩 tiles ending in 🟥. A calendar on the home screen shows each day's number. Everything is saved on the device (no login).
+- Missed words go into Practice (5 words) until they're spelled right twice.
 
 Everything is in `index.html`. Word lists are the `YEAR10`, `SENIOR` and `CHALLENGE` blocks near the top of the script: one `word|sentence` per line. Spelling is Australian/British English (colour, centre, organise) and the voice prefers an Australian voice, then British. Changing the lists changes which words come up on future days.
